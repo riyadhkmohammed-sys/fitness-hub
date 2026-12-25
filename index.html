@@ -441,7 +441,7 @@
       // ---------- Gemini AI (key stays on this device) ----------
       const KEY_STORE = 'fitness_hub_gemini_key';
       const getKey = () => { try { return (localStorage.getItem(KEY_STORE) || '').trim(); } catch (_) { return ''; } };
-      const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-latest'];
+      const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-flash-latest'];
 
       function resizeImage(file, maxDim, quality) {
         return new Promise((resolve, reject) => {
@@ -473,13 +473,16 @@
         if (m === 'NO_KEY') return 'Add your free Gemini key first: tap ⚙️ (top right) → Gemini AI Key.';
         if (/api key not valid|API_KEY_INVALID|invalid api key/i.test(m)) return 'Your Gemini key isn\'t valid. Re-paste it in ⚙️ settings.';
         if (err?.status === 429 || /quota|rate/i.test(m)) return 'AI limit reached for now — wait a minute and tap Re-scan.';
-        if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Couldn\'t reach Google AI — if you have a VPN on, try pausing it and tap Re-scan.';
+        if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Couldn\'t reach Google AI — your VPN may be blocking generativelanguage.googleapis.com. Try a US server or tap Re-scan.';
         return `AI error: ${m}`;
       }
 
       async function tryModel(model, key, parts, json) {
+        const genCfg = {};
+        if (json) genCfg.responseMimeType = 'application/json';
+        if (/^gemini-3\.(6|7|8)-flash$/.test(model)) genCfg.thinkingConfig = { thinkingLevel: 'low' };
         const body = { contents: [{ role: 'user', parts }] };
-        if (json) body.generationConfig = { responseMimeType: 'application/json' };
+        if (Object.keys(genCfg).length) body.generationConfig = genCfg;
         let res;
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
@@ -976,7 +979,7 @@
       const loadMealPhoto = async (file) => {
         if (!file) return;
         try {
-          mealScanImage = await resizeImage(file, 800, 0.75);
+          mealScanImage = await resizeImage(file, 640, 0.7);
           pendingMealPhoto = await resizeImage(file, 220, 0.7);
           const img = document.getElementById('meal-photo-preview');
           img.src = mealScanImage;
