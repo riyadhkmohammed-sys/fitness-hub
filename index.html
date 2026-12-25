@@ -63,9 +63,6 @@
         <p id="header-date" class="text-xs font-medium text-[var(--muted-foreground)] mt-0.5">Today</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="header-weight-pill" type="button" class="h-9 px-3.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold tabular-nums transition-transform active:scale-95" style="box-shadow: var(--shadow)">
-          Weight: --
-        </button>
         <button id="open-goals-btn" type="button" aria-label="Edit daily targets" class="w-9 h-9 rounded-full bg-[var(--card)] border border-[var(--border)] flex items-center justify-center transition-transform active:scale-95" style="box-shadow: var(--shadow)">
           <svg class="w-4 h-4 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         </button>
@@ -712,19 +709,16 @@
 
         // Weight Button State: Grayed out with ✓ when selected day's weight is already entered!
         const wToday = todayWeightEntry();
-        const latestW = sortedWeights().slice(-1)[0];
         const wBtn = document.getElementById('btn-weight');
         const wLbl = document.getElementById('btn-weight-label');
-        const wPill = document.getElementById('header-weight-pill');
 
         if (wToday) {
           wBtn.className = 'h-12 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-55 flex items-center justify-center gap-1.5 text-xs font-semibold transition-all';
           wLbl.textContent = 'Weight ✓';
-          wPill.textContent = `${wToday.weightLb} lb ✓`;
+          document.getElementById('header-date').textContent = `${formatDayFull(selectedDate)} · ${wToday.weightLb} lb`;
         } else {
           wBtn.className = 'h-12 rounded-full bg-[var(--accent)] text-[var(--primary)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95';
           wLbl.textContent = 'Weight';
-          wPill.textContent = latestW ? `Last: ${latestW.weightLb} lb` : 'Log Weight';
         }
 
         // Meals List
@@ -889,10 +883,9 @@
       document.getElementById('day-next').onclick = () => { if (!isSelectedToday()) { selectedDate = shiftKey(selectedDate, 1); renderMain(); } };
       document.getElementById('day-label-btn').onclick = () => { if (!isSelectedToday()) { selectedDate = todayKey(); renderMain(); toast('Back to Today'); } };
 
-      // 3 Bottom Buttons + Header Pills
+      // 3 Bottom Buttons
       const openWeightSheet = () => { renderWeightSheet(); openSheet('sheet-weight'); };
       document.getElementById('btn-weight').onclick = openWeightSheet;
-      document.getElementById('header-weight-pill').onclick = openWeightSheet;
       document.getElementById('btn-meal').onclick = () => { renderUsuals(); openSheet('sheet-meal'); };
       document.getElementById('btn-chat').onclick = () => { renderChat(); openSheet('sheet-chat'); };
       document.getElementById('open-goals-btn').onclick = () => {
