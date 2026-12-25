@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fitness Hub</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Fitness Hub" />
+  <meta name="theme-color" content="#17694f" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f6f8f7; --foreground: #0f1f19; --card: #ffffff; --card-foreground: #0f1f19;
+      --primary: #17694f; --primary-foreground: #ffffff; --secondary: #eef2f0; --secondary-foreground: #0f1f19;
+      --muted: #eef2f0; --muted-foreground: #5b6b64; --border: #dde5e1; --accent: #e3f3ec;
+      --chart-1: #2563eb; --chart-2: #16a34a; --warning: #d97706; --error: #dc2626; --success: #16a34a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1210; --foreground: #e8f0ec; --card: #131c19; --card-foreground: #e8f0ec;
+        --primary: #34d399; --primary-foreground: #04261b; --secondary: #1b2622; --secondary-foreground: #e8f0ec;
+        --muted: #1b2622; --muted-foreground: #93a59d; --border: #26332e; --accent: #1b2f27;
+        --chart-1: #60a5fa; --chart-2: #4ade80; --warning: #fbbf24; --error: #f87171; --success: #4ade80;
+      }
+    }
+    html, body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { padding-top: env(safe-area-inset-top); }
+    nav.fixed, .fixed.bottom-0 { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .spin { animation: spin 0.9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .ring-progress { transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col relative pb-24">
+
+    <!-- Minimal Header -->
+    <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-base font-bold leading-tight">Fitness Hub</h1>
+        <p id="header-date" class="text-xs text-[var(--muted-foreground)]">Today</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="header-weight-pill" type="button" class="h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold tabular-nums">
+          Weight: --
+        </button>
+        <button id="open-goals-btn" type="button" aria-label="Edit daily targets" class="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content: Always Clean Running Totals + Today's Meals -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- Running Daily Totals Card -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+        <div class="flex items-center gap-4">
+          <div class="relative w-28 h-28 shrink-0">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r="66" fill="none" stroke="var(--secondary)" stroke-width="13" />
+              <circle id="cal-ring" class="ring-progress" cx="80" cy="80" r="66" fill="none" stroke="var(--primary)" stroke-width="13" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="cal-left-val" class="text-xl font-extrabold tabular-nums leading-none">2,000</span>
+              <span id="cal-left-lbl" class="text-xs text-[var(--muted-foreground)] mt-1">kcal left</span>
+            </div>
+          </div>
+          <div class="flex-1 space-y-2 min-w-0 text-xs">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Daily Goal</span>
+              <span id="cal-goal-val" class="font-bold tabular-nums">2,000 kcal</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Eaten Today</span>
+              <span id="cal-eaten-val" class="font-bold tabular-nums">0 kcal</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Sat Fat Left</span>
+              <span id="satfat-left-val" class="font-bold tabular-nums">18g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Key Bars: Protein, Fiber, Saturated Fat Max -->
+        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--border)]">
+          <div class="space-y-1 min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Protein</div>
+            <div id="bar-protein-txt" class="text-xs font-bold tabular-nums">0 / 160g</div>
+            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div id="bar-protein-fill" class="h-full rounded-full bg-[var(--chart-1)] transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Fiber</div>
+            <div id="bar-fiber-txt" class="text-xs font-bold tabular-nums">0 / 32g</div>
+            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div id="bar-fiber-fill" class="h-full rounded-full bg-[var(--chart-2)] transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">Sat Fat</div>
+            <div id="bar-satfat-txt" class="text-xs font-bold tabular-nums">0 / 18g</div>
+            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div id="bar-satfat-fill" class="h-full rounded-full bg-[var(--warning)] transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today's Logged Meals (Clean Single List) -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Today's Meals</h2>
+          <span id="meals-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 items</span>
+        </div>
+        <div id="meals-list" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl divide-y divide-[var(--border)] overflow-hidden"></div>
+      </section>
+
+    </main>
+
+    <!-- EXACTLY 3 SIMPLE BOTTOM BUTTONS -->
+    <nav aria-label="Primary actions" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-[var(--card)] border-t border-[var(--border)] px-3 py-2.5 grid grid-cols-3 gap-2">
+      <button id="btn-weight" type="button" class="h-12 rounded-2xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
+        <svg id="btn-weight-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/></svg>
+        <span id="btn-weight-label">Weight</span>
+      </button>
+
+      <button id="btn-meal" type="button" class="h-12 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add Meal</span>
+      </button>
+
+      <button id="btn-chat" type="button" class="h-12 rounded-2xl bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SHEET 1: ENTER TODAY'S WEIGHT (RENPHO SCREENSHOT) -->
+  <div id="sheet-weight" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Today's Weight</h2>
+          <p id="weight-sheet-sub" class="text-xs text-[var(--muted-foreground)]">Upload your morning Renpho screenshot</p>
+        </div>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+      </div>
+
+      <!-- Renpho Screenshot Upload & Preview -->
+      <div class="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
+        <img id="renpho-shot-preview" class="hidden w-full max-h-52 object-contain bg-[var(--background)]" alt="Renpho screenshot preview" />
+        <label for="renpho-shot-input" class="flex flex-col items-center justify-center gap-1.5 py-5 px-4 cursor-pointer text-center">
+          <svg class="w-6 h-6 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span id="renpho-shot-cta" class="text-xs font-bold text-[var(--primary)]">Upload Renpho Screenshot</span>
+          <span class="text-xs text-[var(--muted-foreground)]">AI reads your weight &amp; body fat automatically</span>
+          <input id="renpho-shot-input" type="file" accept="image/*" class="sr-only" />
+        </label>
+      </div>
+      <div id="renpho-ai-status" class="hidden text-xs rounded-xl px-3 py-2 bg-[var(--accent)]"></div>
+
+      <!-- Fast Weight Confirm (Pre-filled with last reading + 0.1/0.5 nudges) -->
+      <form id="weight-form" class="space-y-3">
+        <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
+          <div class="space-y-1">
+            <label for="weight-input" class="text-xs text-[var(--muted-foreground)]">Weight (lb)</label>
+            <input id="weight-input" type="number" step="0.1" min="50" max="600" required class="w-full h-11 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-lg font-extrabold tabular-nums" />
+          </div>
+          <div class="space-y-1 w-28">
+            <label for="bf-input" class="text-xs text-[var(--muted-foreground)]">Body Fat %</label>
+            <input id="bf-input" type="number" step="0.1" min="3" max="70" placeholder="Optional" class="w-full h-11 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-nudge="-0.5" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">−0.5</button>
+          <button type="button" data-nudge="-0.1" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">−0.1</button>
+          <button type="button" data-nudge="0.1" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">+0.1</button>
+          <button type="button" data-nudge="0.5" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">+0.5</button>
+        </div>
+
+        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Save Today's Weight</button>
+      </form>
+
+      <!-- Recent 7-Day Weight Mini History -->
+      <div class="pt-3 border-t border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-[var(--muted-foreground)]">Recent Renpho Trend</span>
+          <label for="renpho-csv-input" class="font-semibold text-[var(--primary)] cursor-pointer">
+            Import CSV
+            <input id="renpho-csv-input" type="file" accept=".csv,text/csv" class="sr-only" />
+          </label>
+        </div>
+        <div id="weight-mini-chart"></div>
+        <div id="weight-mini-list" class="divide-y divide-[var(--border)] text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET 2: ADD MEAL (SNAP PHOTO OR QUICK LOG) -->
+  <div id="sheet-meal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Add Meal</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Snap your food — AI fills in the nutrition</p>
+        </div>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+      </div>
+
+      <!-- Photo Capture -->
+      <div class="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
+        <img id="meal-photo-preview" class="hidden w-full max-h-44 object-cover" alt="Meal photo" />
+        <div class="grid grid-cols-2 gap-2 p-2.5">
+          <label for="meal-camera-input" class="h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            Take Photo
+            <input id="meal-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" />
+          </label>
+          <label for="meal-library-input" class="h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold flex items-center justify-center cursor-pointer">
+            Photo Library
+            <input id="meal-library-input" type="file" accept="image/*" class="sr-only" />
+          </label>
+        </div>
+      </div>
+
+      <!-- AI Photo Scan Panel -->
+      <div id="meal-ai-panel" class="hidden space-y-2">
+        <div id="meal-ai-status" class="text-xs rounded-xl px-3 py-2.5 bg-[var(--accent)]"></div>
+        <div id="meal-ai-items" class="hidden text-xs rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]"></div>
+        <div class="flex gap-2">
+          <input id="meal-ai-hint" type="text" placeholder="Optional: add details (e.g. 2 tacos, extra cheese)" class="flex-1 h-9 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+          <button id="meal-ai-rescan" type="button" class="h-9 px-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold shrink-0">Re-scan</button>
+        </div>
+      </div>
+
+      <!-- Quick Food Search / Plate Input -->
+      <div class="space-y-2">
+        <input id="meal-search-input" type="search" placeholder="Type meal (e.g. salmon, quinoa, broccoli) or search..." class="w-full h-11 px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm" />
+        <div id="meal-quick-chips" class="flex flex-wrap gap-1.5">
+          <button type="button" data-quick-food="f-chicken" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Chicken</button>
+          <button type="button" data-quick-food="f-salmon" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Salmon</button>
+          <button type="button" data-quick-food="f-eggs" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Eggs</button>
+          <button type="button" data-quick-food="f-yogurt" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Yogurt</button>
+          <button type="button" data-quick-food="f-lentils" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Lentils</button>
+          <button type="button" data-quick-food="f-avocado" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Avocado</button>
+          <button type="button" data-quick-food="f-berries" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Berries</button>
+          <button type="button" data-quick-food="f-broccoli" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Broccoli</button>
+        </div>
+      </div>
+
+      <!-- Search Results (shows when typing) -->
+      <div id="meal-search-results" class="hidden space-y-1.5 max-h-44 overflow-y-auto"></div>
+
+      <!-- Editable Meal Entry Form -->
+      <form id="meal-log-form" class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+        <input id="meal-name-input" type="text" required placeholder="Meal name (e.g. Grilled Salmon Bowl)" class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-medium" />
+        <div class="grid grid-cols-4 gap-1.5">
+          <div class="space-y-1">
+            <label for="meal-kcal-input" class="text-xs text-[var(--muted-foreground)]">kcal</label>
+            <input id="meal-kcal-input" type="number" min="0" required placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold text-center tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="meal-protein-input" class="text-xs text-[var(--muted-foreground)]">Prot g</label>
+            <input id="meal-protein-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold text-center tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="meal-fiber-input" class="text-xs text-[var(--muted-foreground)]">Fib g</label>
+            <input id="meal-fiber-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold text-center tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="meal-satfat-input" class="text-xs text-[var(--muted-foreground)]">Sat g</label>
+            <input id="meal-satfat-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold text-center tabular-nums" />
+          </div>
+        </div>
+        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Log Meal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SHEET 3: COACH CHAT -->
+  <div id="sheet-chat" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div class="w-full max-w-md h-[84vh] bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold">Fitness Hub Chat</h2>
+          <p id="chat-sub" class="text-xs text-[var(--muted-foreground)]">Ask what to eat to hit your numbers</p>
+        </div>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+      </div>
+
+      <!-- Messages -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-3"></div>
+
+      <!-- Quick Prompt Chips + Input -->
+      <div class="p-3 border-t border-[var(--border)] space-y-2 shrink-0 bg-[var(--card)]">
+        <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" data-chat-prompt="What should I eat next?" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">What should I eat next?</button>
+          <button type="button" data-chat-prompt="How are my numbers today?" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">Check my numbers</button>
+          <button type="button" data-chat-prompt="High-fiber low sat fat snack" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">High-fiber snack</button>
+        </div>
+        <form id="chat-form" class="flex gap-2">
+          <input id="chat-input" type="text" placeholder="Ask about dinner, macros, or weight..." autocomplete="off" class="flex-1 h-10 px-3.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-sm" />
+          <button type="submit" class="h-10 px-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET 4: GOALS DRAWER (Compact Settings) -->
+  <div id="sheet-goals" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Daily Targets</h2>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+      </div>
+      <form id="goals-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label for="g-kcal" class="text-xs text-[var(--muted-foreground)]">Calories (kcal)</label>
+            <input id="g-kcal" type="number" min="1000" max="5000" step="50" required class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="g-weight" class="text-xs text-[var(--muted-foreground)]">Goal Weight (lb)</label>
+            <input id="g-weight" type="number" min="70" max="500" step="0.5" required class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="space-y-1">
+            <label for="g-protein" class="text-xs text-[var(--muted-foreground)]">Protein (g)</label>
+            <input id="g-protein" type="number" min="20" max="400" step="5" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="g-fiber" class="text-xs text-[var(--muted-foreground)]">Fiber (g)</label>
+            <input id="g-fiber" type="number" min="10" max="100" step="1" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label for="g-satfat" class="text-xs text-[var(--muted-foreground)]">Max Sat Fat (g)</label>
+            <input id="g-satfat" type="number" min="5" max="60" step="1" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Save Targets</button>
+      </form>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
+        <button id="reset-today-weight-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">Clear Today's Weight</button>
+        <button id="clear-meals-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] text-xs font-semibold">Clear Today's Meals</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'fitness_hub_simple_v3';
+      const RING_C = 2 * Math.PI * 66;
+
+      const FOODS = [
+        { id: 'f-chicken', name: 'Grilled Chicken Breast (6 oz)', kcal: 265, protein: 50, fiber: 0, satFat: 1.6 },
+        { id: 'f-salmon', name: 'Baked Atlantic Salmon (5 oz)', kcal: 290, protein: 34, fiber: 0, satFat: 3.1 },
+        { id: 'f-cod', name: 'Herb-Baked Cod (6 oz)', kcal: 175, protein: 38, fiber: 0, satFat: 0.3 },
+        { id: 'f-shrimp', name: 'Grilled Garlic Shrimp (6 oz)', kcal: 170, protein: 36, fiber: 0, satFat: 0.4 },
+        { id: 'f-turkey', name: 'Roasted Turkey Breast (5 oz)', kcal: 190, protein: 41, fiber: 0, satFat: 0.6 },
+        { id: 'f-tuna', name: 'Light Tuna in Water (1 can)', kcal: 120, protein: 26, fiber: 0, satFat: 0.2 },
+        { id: 'f-eggs', name: 'Scrambled Eggs (2 large)', kcal: 182, protein: 12, fiber: 0, satFat: 4.3 },
+        { id: 'f-eggwhites', name: 'Egg Whites + Spinach (1 cup)', kcal: 135, protein: 27, fiber: 2, satFat: 0.1 },
+        { id: 'f-yogurt', name: 'Nonfat Greek Yogurt (1 cup)', kcal: 130, protein: 23, fiber: 0, satFat: 0.2 },
+        { id: 'f-cottage', name: '1% Cottage Cheese + Berries', kcal: 185, protein: 23, fiber: 7.6, satFat: 1.1 },
+        { id: 'f-lentils', name: 'Cooked Lentils (1 cup)', kcal: 230, protein: 18, fiber: 15.6, satFat: 0.1 },
+        { id: 'f-blackbeans', name: 'Black Beans (1 cup)', kcal: 227, protein: 15, fiber: 15, satFat: 0.2 },
+        { id: 'f-edamame', name: 'Steamed Edamame (1 cup)', kcal: 188, protein: 18.5, fiber: 8, satFat: 1.0 },
+        { id: 'f-quinoa', name: 'Cooked Quinoa (1 cup)', kcal: 222, protein: 8, fiber: 5.2, satFat: 0.4 },
+        { id: 'f-oats', name: 'Rolled Oats + Chia (1 bowl)', kcal: 215, protein: 8, fiber: 9, satFat: 0.8 },
+        { id: 'f-avocado', name: 'Half Avocado + Whole Grain Toast', kcal: 245, protein: 7, fiber: 8, satFat: 1.9 },
+        { id: 'f-berries', name: 'Raspberries (1 cup)', kcal: 64, protein: 1.5, fiber: 8, satFat: 0 },
+        { id: 'f-broccoli', name: 'Steamed Broccoli (2 cups)', kcal: 62, protein: 5.2, fiber: 5.2, satFat: 0.1 },
+        { id: 'f-chicken-lentil', name: 'Grilled Chicken & Lentil Bowl', kcal: 465, protein: 48, fiber: 13, satFat: 1.8 },
+        { id: 'f-turkey-wrap', name: 'Turkey & Black Bean High-Fiber Wrap', kcal: 380, protein: 39, fiber: 14, satFat: 1.3 },
+        { id: 'f-tuna-bowl', name: 'Tuna, Chickpea & Greens Bowl', kcal: 365, protein: 38, fiber: 11, satFat: 1.0 },
+        { id: 'f-shrimp-stirfry', name: 'Shrimp, Edamame & Veggie Stir-Fry', kcal: 355, protein: 44, fiber: 9, satFat: 1.2 },
+        { id: 'f-yogurt-bowl', name: 'Nonfat Greek Yogurt + Raspberries + Chia', kcal: 235, protein: 25, fiber: 12, satFat: 0.4 },
+        { id: 'f-burrito-bowl', name: 'Chicken Burrito Bowl (No Sour Cream)', kcal: 560, protein: 45, fiber: 12, satFat: 3.5 },
+        { id: 'f-almonds', name: 'Roasted Almonds (1 oz)', kcal: 164, protein: 6, fiber: 3.5, satFat: 1.1 },
+      ];
+
+      const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const shiftKey = (k, days) => { const [y, m, d] = k.split('-').map(Number); const dt = new Date(y, m - 1, d + days); return toKey(dt); };
+      const todayKey = () => toKey(new Date());
+      const r1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+      const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function defaultState() {
+        return {
+          goals: { kcal: 2000, protein: 160, fiber: 32, satFat: 18, goalWeightLb: 168 },
+          weights: [],
+          mealsByDate: {},
+          chat: [],
+        };
+      }
+
+      let state = (() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) { const p = JSON.parse(raw); if (p && p.goals && p.mealsByDate) return p; }
+        } catch (_) {}
+        return defaultState();
+      })();
+
+      let pendingMealPhoto = null;
+      let toastTimer = null;
+
+      const save = () => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (_) {
+          // Storage full: drop photo thumbnails from older days, then retry.
+          const t = todayKey();
+          Object.keys(state.mealsByDate).forEach((k) => { if (k !== t) state.mealsByDate[k].forEach((m) => { delete m.photo; }); });
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        }
+      };
+
+      // ---------- Gemini AI (key stays on this device) ----------
+      const KEY_STORE = 'fitness_hub_gemini_key';
+      const getKey = () => { try { return (localStorage.getItem(KEY_STORE) || '').trim(); } catch (_) { return ''; } };
+      const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+
+      function resizeImage(file, maxDim, quality) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')); };
+          img.src = url;
+        });
+      }
+
+      const imgPart = (dataUrl) => ({ inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } });
+
+      function parseJson(text) {
+        const s = String(text).replace(/```json|```/g, '');
+        const a = s.indexOf('{'), b = s.lastIndexOf('}');
+        return JSON.parse(a >= 0 && b > a ? s.slice(a, b + 1) : s);
+      }
+
+      function friendlyAiError(err) {
+        const m = String(err?.message || err);
+        if (m === 'NO_KEY') return 'Add your free Gemini key first: tap ⚙️ (top right) → Gemini AI Key.';
+        if (/api key not valid|API_KEY_INVALID|invalid api key/i.test(m)) return 'Your Gemini key isn\'t valid. Re-paste it in ⚙️ settings.';
+        if (err?.status === 429 || /quota|rate/i.test(m)) return 'AI limit reached for now — wait a minute and tap Re-scan.';
+        if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Couldn\'t reach the AI — check your internet and try again.';
+        return `AI error: ${m}`;
+      }
+
+      async function callGemini(parts, json = true) {
+        const key = getKey();
+        if (!key) throw new Error('NO_KEY');
+        let lastErr = null;
+        for (const model of MODELS) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: json ? { responseMimeType: 'application/json', temperature: 0.2 } : { temperature: 0.6 },
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+            if (!text) throw new Error('The AI returned an empty answer — try again.');
+            return json ? parseJson(text) : text;
+          }
+          lastErr = new Error(data.error?.message || `HTTP ${res.status}`);
+          lastErr.status = res.status;
+          const modelProblem = res.status === 404 || res.status >= 500 || (res.status === 400 && /model/i.test(lastErr.message) && !/key/i.test(lastErr.message));
+          if (!modelProblem) throw lastErr;
+        }
+        throw lastErr;
+      }
+      const todayMeals = () => state.mealsByDate[todayKey()] || [];
+      const sortedWeights = () => [...(state.weights || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const todayWeightEntry = () => sortedWeights().find((w) => w.date === todayKey()) || null;
+
+      function totalsToday() {
+        return todayMeals().reduce(
+          (a, m) => ({ kcal: a.kcal + m.kcal, protein: r1(a.protein + m.protein), fiber: r1(a.fiber + m.fiber), satFat: r1(a.satFat + m.satFat) }),
+          { kcal: 0, protein: 0, fiber: 0, satFat: 0 }
+        );
+      }
+
+      function budgetToday() {
+        const t = totalsToday(), g = state.goals;
+        return { t, kcal: Math.round(g.kcal - t.kcal), protein: r1(g.protein - t.protein), fiber: r1(g.fiber - t.fiber), satFat: r1(g.satFat - t.satFat) };
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function closeAllSheets() {
+        ['sheet-weight', 'sheet-meal', 'sheet-chat', 'sheet-goals'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+      }
+
+      function openSheet(id) {
+        closeAllSheets();
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      // Main Screen Render
+      function renderMain() {
+        const now = new Date();
+        document.getElementById('header-date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+        const tot = totalsToday(), g = state.goals;
+        const leftKcal = g.kcal - tot.kcal;
+        const overKcal = leftKcal < 0;
+        const ratio = Math.min(1, Math.max(0, tot.kcal / Math.max(1, g.kcal)));
+
+        const ring = document.getElementById('cal-ring');
+        ring.style.strokeDasharray = `${RING_C}`;
+        ring.style.strokeDashoffset = `${RING_C * (1 - ratio)}`;
+        ring.setAttribute('stroke', overKcal ? 'var(--error)' : 'var(--primary)');
+
+        document.getElementById('cal-left-val').textContent = Math.abs(leftKcal).toLocaleString();
+        document.getElementById('cal-left-lbl').textContent = overKcal ? 'kcal over' : 'kcal left';
+        document.getElementById('cal-goal-val').textContent = `${g.kcal.toLocaleString()} kcal`;
+        document.getElementById('cal-eaten-val').textContent = `${tot.kcal.toLocaleString()} kcal`;
+        const satLeft = r1(g.satFat - tot.satFat);
+        const satLeftEl = document.getElementById('satfat-left-val');
+        satLeftEl.textContent = satLeft < 0 ? `${Math.abs(satLeft)}g over` : `${satLeft}g`;
+        satLeftEl.style.color = satLeft < 0 ? 'var(--error)' : '';
+
+        const setBar = (k, val, goal, isLimit = false) => {
+          const txt = document.getElementById(`bar-${k}-txt`);
+          const fill = document.getElementById(`bar-${k}-fill`);
+          txt.textContent = `${r1(val)} / ${goal}g`;
+          fill.style.width = `${Math.min(100, Math.round((val / Math.max(1, goal)) * 100))}%`;
+          if (isLimit) {
+            txt.style.color = val > goal ? 'var(--error)' : '';
+            fill.style.background = val > goal ? 'var(--error)' : 'var(--warning)';
+          }
+        };
+        setBar('protein', tot.protein, g.protein);
+        setBar('fiber', tot.fiber, g.fiber);
+        setBar('satfat', tot.satFat, g.satFat, true);
+
+        // Weight Button State: Grayed out with ✓ when today's weight is already entered!
+        const wToday = todayWeightEntry();
+        const latestW = sortedWeights().slice(-1)[0];
+        const wBtn = document.getElementById('btn-weight');
+        const wLbl = document.getElementById('btn-weight-label');
+        const wPill = document.getElementById('header-weight-pill');
+
+        if (wToday) {
+          wBtn.className = 'h-12 rounded-2xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-55 flex items-center justify-center gap-1.5 text-xs font-semibold transition-all';
+          wLbl.textContent = 'Weight ✓';
+          wPill.textContent = `${wToday.weightLb} lb ✓`;
+        } else {
+          wBtn.className = 'h-12 rounded-2xl border border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95';
+          wLbl.textContent = 'Weight';
+          wPill.textContent = latestW ? `Last: ${latestW.weightLb} lb` : 'Log Weight';
+        }
+
+        // Meals List
+        const meals = todayMeals();
+        document.getElementById('meals-count').textContent = `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'}`;
+        const listEl = document.getElementById('meals-list');
+        if (!meals.length) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No meals logged yet today. Tap <strong>+ Add Meal</strong> below.</div>`;
+        } else {
+          listEl.innerHTML = meals.map((m) => `
+            <div class="px-3.5 py-3 flex items-center justify-between gap-2.5">
+              ${m.photo ? `<img src="${m.photo}" alt="" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-[var(--border)]" />` : ''}
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold truncate">${esc(m.name)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] tabular-nums">P ${r1(m.protein)}g · Fiber ${r1(m.fiber)}g · Sat ${r1(m.satFat)}g</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular-nums">${m.kcal}</span>
+                <button type="button" data-del-meal="${m.id}" aria-label="Remove meal" class="w-7 h-7 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--error)]">×</button>
+              </div>
+            </div>`).join('');
+        }
+      }
+
+      // Weight Sheet Render
+      function renderWeightSheet() {
+        const wToday = todayWeightEntry();
+        const logs = sortedWeights();
+        const latest = logs[logs.length - 1];
+        document.getElementById('weight-sheet-sub').textContent = wToday
+          ? `Already logged today (${wToday.weightLb} lb) — update anytime`
+          : 'Upload your morning Renpho screenshot & confirm';
+        document.getElementById('weight-input').value = wToday ? wToday.weightLb : (latest ? latest.weightLb : '');
+        document.getElementById('bf-input').value = wToday?.bodyFatPct ?? latest?.bodyFatPct ?? '';
+        document.getElementById('renpho-ai-status').classList.add('hidden');
+        document.getElementById('renpho-shot-preview').classList.add('hidden');
+        document.getElementById('renpho-shot-cta').textContent = 'Upload Renpho Screenshot';
+
+        // Mini Trend Line
+        const recent = logs.slice(-7);
+        const chart = document.getElementById('weight-mini-chart');
+        if (recent.length >= 2) {
+          const vals = recent.map((x) => x.weightLb);
+          const minV = Math.floor(Math.min(...vals) - 1), maxV = Math.ceil(Math.max(...vals) + 1), span = Math.max(1, maxV - minV);
+          const W = 360, H = 96, pL = 34, pR = 12, pT = 12, pB = 20;
+          const xOf = (i) => pL + (i / (recent.length - 1)) * (W - pL - pR);
+          const yOf = (v) => pT + ((maxV - v) / span) * (H - pT - pB);
+          const line = recent.map((r, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(r.weightLb).toFixed(1)}`).join(' ');
+          const dots = recent.map((r, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.weightLb).toFixed(1)}" r="3.5" fill="var(--primary)" />`).join('');
+          chart.innerHTML = `<svg class="w-full h-auto block" viewBox="0 0 ${W} ${H}">
+            <text x="2" y="${pT + 6}" font-size="12" fill="var(--muted-foreground)">${maxV}</text>
+            <text x="2" y="${H - pB}" font-size="12" fill="var(--muted-foreground)">${minV}</text>
+            <path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            ${dots}
+          </svg>`;
+        } else {
+          chart.innerHTML = '';
+        }
+
+        document.getElementById('weight-mini-list').innerHTML = [...logs].reverse().slice(0, 5).map((w) => `
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">${w.date === todayKey() ? 'Today' : w.date}</span>
+            <span class="font-bold tabular-nums">${w.weightLb} lb${w.bodyFatPct != null ? ` · ${w.bodyFatPct}% BF` : ''}</span>
+          </div>`).join('');
+      }
+
+      // Smart Coach Recommendations for Chat
+      function rankFoodsForBudget(filterFn = null) {
+        const b = budgetToday();
+        const remK = Math.max(100, b.kcal), needP = Math.max(0, b.protein), needF = Math.max(0, b.fiber), maxS = Math.max(0, b.satFat);
+        return FOODS
+          .filter((f) => (filterFn ? filterFn(f) : true))
+          .map((f) => {
+            let sc = (needP > 0 ? Math.min(f.protein, needP) * 3 : f.protein * 0.4) + (needF > 0 ? Math.min(f.fiber, needF) * 5.2 : f.fiber * 0.6);
+            if (f.satFat <= 1.5) sc += 20;
+            if (f.satFat > maxS + 0.5) sc -= 120;
+            if (f.kcal > remK + 60) sc -= 55;
+            return { f, sc };
+          })
+          .sort((a, b2) => b2.sc - a.sc)
+          .map((x) => x.f);
+      }
+
+      function generateCoachReply(userMsg) {
+        const q = userMsg.toLowerCase();
+        const b = budgetToday();
+        const latestW = sortedWeights().slice(-1)[0];
+
+        if (q.includes('number') || q.includes('status') || q.includes('total') || q.includes('how am i')) {
+          const lines = [
+            `Here's where you stand today:`,
+            `• Calories: ${b.t.kcal} / ${state.goals.kcal} kcal (${b.kcal >= 0 ? `${b.kcal} left` : `${Math.abs(b.kcal)} over`})`,
+            `• Protein: ${b.t.protein} / ${state.goals.protein}g (${b.protein > 0 ? `${Math.round(b.protein)}g to go` : 'goal hit!'})`,
+            `• Fiber: ${b.t.fiber} / ${state.goals.fiber}g (${b.fiber > 0 ? `${r1(b.fiber)}g to go` : 'goal hit!'})`,
+            `• Sat Fat: ${b.t.satFat} / ${state.goals.satFat}g max (${b.satFat >= 0 ? `${r1(b.satFat)}g headroom` : `${Math.abs(r1(b.satFat))}g over`})`,
+            latestW ? `• Latest Weight: ${latestW.weightLb} lb (goal ${state.goals.goalWeightLb} lb)` : '',
+          ].filter(Boolean).join('\n');
+          return { text: lines, picks: rankFoodsForBudget().slice(0, 2) };
+        }
+
+        if (q.includes('snack') || q.includes('light')) {
+          const picks = rankFoodsForBudget((f) => f.kcal <= 260).slice(0, 3);
+          return {
+            text: `Top light snacks that boost fiber & protein while keeping saturated fat low (you have ≤${Math.max(0, r1(b.satFat))}g sat fat & ${Math.max(0, b.kcal)} kcal left):`,
+            picks,
+          };
+        }
+
+        if (q.includes('weight') || q.includes('renpho')) {
+          const logs = sortedWeights();
+          if (!logs.length) return { text: 'No weight logged yet—tap the Weight button to log your morning Renpho reading.', picks: [] };
+          const first = logs[0], last = logs[logs.length - 1], delta = r1(last.weightLb - first.weightLb);
+          return {
+            text: `Your latest weight is ${last.weightLb} lb (${delta <= 0 ? '' : '+'}${delta} lb over ${logs.length} readings). Goal weight: ${state.goals.goalWeightLb} lb. Staying around ${state.goals.kcal} kcal with high protein (${state.goals.protein}g) and fiber (${state.goals.fiber}g) keeps you right on track.`,
+            picks: [],
+          };
+        }
+
+        // Default: What should I eat next?
+        const picks = rankFoodsForBudget().slice(0, 3);
+        const summary = `You have ${Math.max(0, b.kcal)} kcal left, need +${Math.max(0, Math.round(b.protein))}g protein and +${Math.max(0, r1(b.fiber))}g fiber, with ≤${Math.max(0, r1(b.satFat))}g saturated fat headroom. Here are your best matches—tap any to log:`;
+        return { text: summary, picks };
+      }
+
+      function renderChat() {
+        const b = budgetToday();
+        document.getElementById('chat-sub').textContent = `${Math.max(0, b.kcal)} kcal · +${Math.max(0, Math.round(b.protein))}g P · +${Math.max(0, r1(b.fiber))}g Fib left`;
+        if (!state.chat.length) {
+          const welcome = generateCoachReply('What should I eat next?');
+          state.chat.push({ role: 'coach', text: welcome.text, picks: welcome.picks });
+          save();
+        }
+        const wrap = document.getElementById('chat-messages');
+        wrap.innerHTML = state.chat.map((m) => {
+          if (m.role === 'user') {
+            return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-sm bg-[var(--primary)] text-[var(--primary-foreground)] px-3.5 py-2.5 text-xs font-medium whitespace-pre-line">${esc(m.text)}</div></div>`;
+          }
+          const picksHtml = (m.picks || []).length
+            ? `<div class="mt-2.5 space-y-1.5">${m.picks.map((p) => `
+                <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">${esc(p.name)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${p.kcal} kcal · P ${p.protein}g · Fib ${p.fiber}g · Sat ${p.satFat}g</div>
+                  </div>
+                  <button type="button" data-chat-log="${p.id}" class="h-7 px-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">+ Log</button>
+                </div>`).join('')}</div>`
+            : '';
+          return `<div class="flex justify-start"><div class="max-w-[90%] rounded-2xl rounded-bl-sm bg-[var(--secondary)] border border-[var(--border)] px-3.5 py-2.5 text-xs whitespace-pre-line leading-relaxed">${esc(m.text)}${picksHtml}</div></div>`;
+        }).join('');
+        wrap.scrollTop = wrap.scrollHeight;
+      }
+
+      // Event Bindings
+      document.querySelectorAll('[data-close-sheet]').forEach((b) => b.onclick = closeAllSheets);
+      ['sheet-weight', 'sheet-meal', 'sheet-chat', 'sheet-goals'].forEach((id) => {
+        document.getElementById(id).onclick = (e) => { if (e.target.id === id) closeAllSheets(); };
+      });
+
+      // 3 Bottom Buttons + Header Pills
+      const openWeightSheet = () => { renderWeightSheet(); openSheet('sheet-weight'); };
+      document.getElementById('btn-weight').onclick = openWeightSheet;
+      document.getElementById('header-weight-pill').onclick = openWeightSheet;
+      document.getElementById('btn-meal').onclick = () => openSheet('sheet-meal');
+      document.getElementById('btn-chat').onclick = () => { renderChat(); openSheet('sheet-chat'); };
+      document.getElementById('open-goals-btn').onclick = () => {
+        document.getElementById('g-kcal').value = state.goals.kcal;
+        document.getElementById('g-weight').value = state.goals.goalWeightLb;
+        document.getElementById('g-protein').value = state.goals.protein;
+        document.getElementById('g-fiber').value = state.goals.fiber;
+        document.getElementById('g-satfat').value = state.goals.satFat;
+        renderKeyBadge();
+        openSheet('sheet-goals');
+      };
+
+      // Delete meal from Today list
+      document.getElementById('meals-list').onclick = (e) => {
+        const b = e.target.closest('[data-del-meal]');
+        if (!b) return;
+        const list = state.mealsByDate[todayKey()] || [];
+        state.mealsByDate[todayKey()] = list.filter((m) => m.id !== b.dataset.delMeal);
+        save();
+        renderMain();
+        toast('Meal removed');
+      };
+
+      // Weight Sheet: Renpho Screenshot Preview, Nudges, Save, CSV Import
+      document.getElementById('renpho-shot-input').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const status = document.getElementById('renpho-ai-status');
+        const setStatus = (html, isErr = false) => {
+          status.innerHTML = html;
+          status.style.color = isErr ? 'var(--error)' : '';
+          status.classList.remove('hidden');
+        };
+        try {
+          const shot = await resizeImage(file, 1600, 0.85);
+          e.target.value = '';
+          const img = document.getElementById('renpho-shot-preview');
+          img.src = shot;
+          img.classList.remove('hidden');
+          document.getElementById('renpho-shot-cta').textContent = 'Change screenshot';
+          if (!getKey()) { setStatus(friendlyAiError(new Error('NO_KEY')) + ' Or type your weight below.', true); return; }
+          setStatus('<span class="inline-block spin">⟳</span> Reading your Renpho screenshot…');
+          const out = await callGemini([
+            { text: 'This is a screenshot from the Renpho smart scale app. Find the most recent body weight measurement. Return ONLY JSON: {"weight": number, "unit": "lb" or "kg", "body_fat_pct": number or null, "date": "YYYY-MM-DD" or null}. If no weight is visible return {"error": "short reason"}.' },
+            imgPart(shot),
+          ]);
+          if (out.error || !Number(out.weight)) throw new Error(out.error || 'No weight found in that screenshot');
+          let w = Number(out.weight);
+          if (String(out.unit).toLowerCase() === 'kg') w *= 2.20462;
+          w = r1(w);
+          document.getElementById('weight-input').value = w;
+          const bf = Number(out.body_fat_pct);
+          if (bf > 0 && bf < 70) document.getElementById('bf-input').value = r1(bf);
+          setStatus(`✓ Read <strong>${w} lb</strong>${bf > 0 ? ` · ${r1(bf)}% body fat` : ''} — tap <strong>Save Today's Weight</strong>.`);
+        } catch (err) {
+          setStatus(friendlyAiError(err) + ' You can type your weight below.', true);
+        }
+      };
+
+      document.querySelectorAll('[data-nudge]').forEach((b) => b.onclick = () => {
+        const inp = document.getElementById('weight-input');
+        inp.value = r1((Number(inp.value) || 175) + Number(b.dataset.nudge));
+      });
+
+      document.getElementById('weight-form').onsubmit = (e) => {
+        e.preventDefault();
+        const w = r1(document.getElementById('weight-input').value);
+        if (!w || w < 40) return;
+        const bfRaw = document.getElementById('bf-input').value;
+        const bf = bfRaw ? r1(bfRaw) : null;
+        const t = todayKey();
+        const map = new Map((state.weights || []).map((x) => [x.date, x]));
+        map.set(t, { date: t, weightLb: w, bodyFatPct: bf });
+        state.weights = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+        save();
+        renderMain();
+        closeAllSheets();
+        toast(`Saved ${w} lb for today`);
+      };
+
+      document.getElementById('renpho-csv-input').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const lines = String(r.result || '').replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(Boolean);
+          if (lines.length < 2) return;
+          const hdr = lines[0].split(',').map((h) => h.toLowerCase());
+          const dI = hdr.findIndex((h) => h.includes('time') || h.includes('date'));
+          const wI = hdr.findIndex((h) => h.includes('weight'));
+          const bfI = hdr.findIndex((h) => h.includes('fat'));
+          if (dI < 0 || wI < 0) { toast('Could not parse Renpho CSV'); return; }
+          const isKg = hdr[wI].includes('kg');
+          const map = new Map((state.weights || []).map((x) => [x.date, x]));
+          let count = 0;
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+            const iso = String(cols[dI] || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            const dt = iso ? `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}` : null;
+            const wm = String(cols[wI] || '').match(/\d+(\.\d+)?/);
+            if (!dt || !wm) continue;
+            let w = Number(wm[0]);
+            if (isKg || String(cols[wI]).toLowerCase().includes('kg')) w *= 2.20462;
+            const bfm = bfI >= 0 ? String(cols[bfI] || '').match(/\d+(\.\d+)?/) : null;
+            map.set(dt, { date: dt, weightLb: r1(w), bodyFatPct: bfm ? r1(bfm[0]) : null });
+            count++;
+          }
+          state.weights = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+          save(); renderMain(); renderWeightSheet();
+          toast(`Imported ${count} Renpho entries`);
+        };
+        r.readAsText(file);
+        e.target.value = '';
+      };
+
+      // Add Meal Sheet: Photo → Gemini scan → editable form → Log
+      let mealScanImage = null;   // ~1280px JPEG sent to AI
+      let mealScanToken = 0;
+      const mealPanel = document.getElementById('meal-ai-panel');
+      const mealStatus = document.getElementById('meal-ai-status');
+      const mealItems = document.getElementById('meal-ai-items');
+      const setMealStatus = (html, isErr = false) => {
+        mealPanel.classList.remove('hidden');
+        mealStatus.innerHTML = html;
+        mealStatus.style.color = isErr ? 'var(--error)' : '';
+      };
+      const resetMealAi = () => {
+        mealScanImage = null; pendingMealPhoto = null;
+        mealPanel.classList.add('hidden');
+        mealItems.classList.add('hidden'); mealItems.innerHTML = '';
+        document.getElementById('meal-ai-hint').value = '';
+        document.getElementById('meal-photo-preview').classList.add('hidden');
+      };
+
+      async function scanMeal() {
+        if (!mealScanImage) return;
+        if (!getKey()) { setMealStatus(friendlyAiError(new Error('NO_KEY')), true); return; }
+        const token = ++mealScanToken;
+        const hint = document.getElementById('meal-ai-hint').value.trim();
+        mealItems.classList.add('hidden');
+        setMealStatus('<span class="inline-block spin">⟳</span> AI is analyzing your food…');
+        try {
+          const out = await callGemini([
+            { text:
+              'You are an expert registered dietitian. Identify every food and drink in this photo, estimate realistic portion sizes from visual cues (plate size, utensils, hands), and estimate nutrition for the ENTIRE visible portion.' +
+              (hint ? ` The user adds these details (trust them over the photo): "${hint}".` : '') +
+              ' Include hidden calories like cooking oil, butter, dressings and sauces when likely. Use single best-estimate numbers, not ranges.' +
+              ' Return ONLY JSON: {"name": "short meal name", "items": [{"name": string, "portion": string, "kcal": number, "protein_g": number, "fiber_g": number, "sat_fat_g": number}], "total": {"kcal": number, "protein_g": number, "fiber_g": number, "sat_fat_g": number}, "confidence": "high" | "medium" | "low", "tip": "one short tip about this meal for someone targeting high protein, high fiber, low saturated fat"}.' +
+              ' If there is no food in the photo return {"error": "short reason"}.' },
+            imgPart(mealScanImage),
+          ]);
+          if (token !== mealScanToken) return;
+          if (out.error) throw new Error(out.error);
+          const items = Array.isArray(out.items) ? out.items : [];
+          const sum = (k) => items.reduce((a, it) => a + (Number(it[k]) || 0), 0);
+          const tot = out.total || {};
+          const kcal = Math.round(Number(tot.kcal) || sum('kcal'));
+          const protein = r1(Number(tot.protein_g) || sum('protein_g'));
+          const fiber = r1(Number(tot.fiber_g) || sum('fiber_g'));
+          const satFat = r1(Number(tot.sat_fat_g) || sum('sat_fat_g'));
+          if (!kcal) throw new Error('Could not estimate this meal — add details and tap Re-scan');
+
+          document.getElementById('meal-name-input').value = out.name || (items[0]?.name ?? 'Meal');
+          document.getElementById('meal-kcal-input').value = kcal;
+          document.getElementById('meal-protein-input').value = protein;
+          document.getElementById('meal-fiber-input').value = fiber;
+          document.getElementById('meal-satfat-input').value = satFat;
+
+          const conf = String(out.confidence || 'medium').toLowerCase();
+          setMealStatus(
+            `<div class="font-bold">✓ AI estimate: ${kcal} kcal · P ${protein}g · Fiber ${fiber}g · Sat ${satFat}g</div>` +
+            `<div class="mt-0.5 text-[var(--muted-foreground)]">Confidence: ${esc(conf)}. Adjust below if needed, then tap <strong>Log Meal</strong>.</div>` +
+            (out.tip ? `<div class="mt-1">💡 ${esc(out.tip)}</div>` : '')
+          );
+          if (items.length) {
+            mealItems.innerHTML = items.map((it) => `
+              <div class="px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0"><div class="font-semibold truncate">${esc(it.name || '')}</div><div class="text-[var(--muted-foreground)] truncate">${esc(it.portion || '')}</div></div>
+                <div class="text-right tabular-nums shrink-0"><div class="font-bold">${Math.round(Number(it.kcal) || 0)} kcal</div><div class="text-[var(--muted-foreground)]">P ${r1(it.protein_g)} · F ${r1(it.fiber_g)} · S ${r1(it.sat_fat_g)}</div></div>
+              </div>`).join('');
+            mealItems.classList.remove('hidden');
+          }
+        } catch (err) {
+          if (token !== mealScanToken) return;
+          setMealStatus(friendlyAiError(err), true);
+        }
+      }
+
+      const loadMealPhoto = async (file) => {
+        if (!file) return;
+        try {
+          mealScanImage = await resizeImage(file, 1280, 0.82);
+          pendingMealPhoto = await resizeImage(file, 220, 0.7);
+          const img = document.getElementById('meal-photo-preview');
+          img.src = mealScanImage;
+          img.classList.remove('hidden');
+          scanMeal();
+        } catch (err) {
+          setMealStatus(err.message, true);
+        }
+      };
+      document.getElementById('meal-camera-input').onchange = (e) => { loadMealPhoto(e.target.files?.[0]).finally(() => { e.target.value = ''; }); };
+      document.getElementById('meal-library-input').onchange = (e) => { loadMealPhoto(e.target.files?.[0]).finally(() => { e.target.value = ''; }); };
+      document.getElementById('meal-ai-rescan').onclick = scanMeal;
+
+      function fillMealFromFood(f, append = false) {
+        const nameEl = document.getElementById('meal-name-input');
+        const kEl = document.getElementById('meal-kcal-input');
+        const pEl = document.getElementById('meal-protein-input');
+        const fibEl = document.getElementById('meal-fiber-input');
+        const satEl = document.getElementById('meal-satfat-input');
+        if (append && nameEl.value.trim()) {
+          nameEl.value = `${nameEl.value.trim()} + ${f.name.split(' (')[0]}`;
+          kEl.value = Math.round((Number(kEl.value) || 0) + f.kcal);
+          pEl.value = r1((Number(pEl.value) || 0) + f.protein);
+          fibEl.value = r1((Number(fibEl.value) || 0) + f.fiber);
+          satEl.value = r1((Number(satEl.value) || 0) + f.satFat);
+        } else {
+          nameEl.value = f.name;
+          kEl.value = f.kcal;
+          pEl.value = f.protein;
+          fibEl.value = f.fiber;
+          satEl.value = f.satFat;
+        }
+      }
+
+      document.getElementById('meal-quick-chips').onclick = (e) => {
+        const b = e.target.closest('[data-quick-food]');
+        if (!b) return;
+        const f = FOODS.find((x) => x.id === b.dataset.quickFood);
+        if (f) fillMealFromFood(f, true);
+      };
+
+      const mSearch = document.getElementById('meal-search-input');
+      const mResults = document.getElementById('meal-search-results');
+      mSearch.oninput = () => {
+        const q = mSearch.value.trim().toLowerCase();
+        if (!q) { mResults.classList.add('hidden'); return; }
+        const hits = FOODS.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 6);
+        if (!hits.length) { mResults.classList.add('hidden'); return; }
+        mResults.classList.remove('hidden');
+        mResults.innerHTML = hits.map((f) => `
+          <button type="button" data-pick-food="${f.id}" class="w-full text-left px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold truncate">${esc(f.name)}</span>
+            <span class="tabular-nums text-[var(--muted-foreground)] shrink-0">${f.kcal} kcal</span>
+          </button>`).join('');
+      };
+      mResults.onclick = (e) => {
+        const b = e.target.closest('[data-pick-food]');
+        if (!b) return;
+        const f = FOODS.find((x) => x.id === b.dataset.pickFood);
+        if (f) { fillMealFromFood(f, true); mSearch.value = ''; mResults.classList.add('hidden'); }
+      };
+
+      document.getElementById('meal-log-form').onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById('meal-name-input').value.trim();
+        if (!name) return;
+        const t = todayKey();
+        if (!state.mealsByDate[t]) state.mealsByDate[t] = [];
+        state.mealsByDate[t].push({
+          id: uid(),
+          name,
+          kcal: Math.max(0, Math.round(Number(document.getElementById('meal-kcal-input').value) || 0)),
+          protein: Math.max(0, r1(document.getElementById('meal-protein-input').value)),
+          fiber: Math.max(0, r1(document.getElementById('meal-fiber-input').value)),
+          satFat: Math.max(0, r1(document.getElementById('meal-satfat-input').value)),
+          photo: pendingMealPhoto,
+        });
+        resetMealAi();
+        e.target.reset();
+        document.getElementById('meal-protein-input').value = '0';
+        document.getElementById('meal-fiber-input').value = '0';
+        document.getElementById('meal-satfat-input').value = '0';
+        save();
+        renderMain();
+        closeAllSheets();
+        toast(`Logged ${name}`);
+      };
+
+      // Chat Sheet
+      let chatBusy = false;
+      async function sendChatMessage(text) {
+        const msg = text.trim();
+        if (!msg || chatBusy) return;
+        state.chat.push({ role: 'user', text: msg });
+        if (!getKey()) {
+          const reply = generateCoachReply(msg);
+          state.chat.push({ role: 'coach', text: reply.text, picks: reply.picks });
+          state.chat = state.chat.slice(-24);
+          save(); renderChat();
+          return;
+        }
+        chatBusy = true;
+        const pending = { role: 'coach', text: 'Thinking…', picks: [] };
+        state.chat.push(pending);
+        renderChat();
+        try {
+          const b = budgetToday(), g = state.goals;
+          const meals = todayMeals().map((m) => `- ${m.name}: ${m.kcal} kcal, P ${m.protein}g, fiber ${m.fiber}g, sat fat ${m.satFat}g`).join('\n') || '(nothing logged yet)';
+          const weights = sortedWeights().slice(-7).map((w) => `${w.date}: ${w.weightLb} lb`).join(', ') || '(none)';
+          const history = state.chat.slice(-9, -2).map((m) => `${m.role === 'user' ? 'User' : 'Coach'}: ${m.text}`).join('\n');
+          const out = await callGemini([{ text:
+            `You are a friendly, practical nutrition coach inside the user's Fitness Hub app. Be concise (under 110 words), specific, and encouraging.\n` +
+            `Daily targets: ${g.kcal} kcal, protein ${g.protein}g, fiber ${g.fiber}g, saturated fat max ${g.satFat}g. Goal weight ${g.goalWeightLb} lb.\n` +
+            `Eaten today (${new Date().toLocaleString()}):\n${meals}\n` +
+            `Totals: ${b.t.kcal} kcal, P ${b.t.protein}g, fiber ${b.t.fiber}g, sat fat ${b.t.satFat}g. Remaining: ${b.kcal} kcal, protein ${b.protein}g, fiber ${b.fiber}g, sat fat headroom ${b.satFat}g.\n` +
+            `Recent weights: ${weights}\n` +
+            (history ? `Recent chat:\n${history}\n` : '') +
+            `User: ${msg}\n` +
+            `When suggesting food, give up to 3 concrete options (real foods or simple meals with portions) that fit the remaining budget. Return ONLY JSON: {"reply": string, "picks": [{"name": string with portion, "kcal": number, "protein": number, "fiber": number, "satFat": number}]}. Use an empty picks array if no food suggestion is needed.` }]);
+          pending.text = String(out.reply || '').trim() || 'Sorry, I didn\'t catch that — try again.';
+          pending.picks = (Array.isArray(out.picks) ? out.picks : []).slice(0, 3).map((p) => ({
+            id: `ai-${uid()}`, name: String(p.name || 'Suggestion'),
+            kcal: Math.round(Number(p.kcal) || 0), protein: r1(p.protein), fiber: r1(p.fiber), satFat: r1(p.satFat),
+          }));
+        } catch (err) {
+          const fb = generateCoachReply(msg);
+          pending.text = `${friendlyAiError(err)}\n\n${fb.text}`;
+          pending.picks = fb.picks;
+        } finally {
+          chatBusy = false;
+          state.chat = state.chat.slice(-24);
+          save(); renderChat();
+        }
+      }
+      document.getElementById('chat-form').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        sendChatMessage(inp.value);
+        inp.value = '';
+      };
+      document.querySelectorAll('[data-chat-prompt]').forEach((b) => b.onclick = () => sendChatMessage(b.dataset.chatPrompt));
+      document.getElementById('chat-messages').onclick = (e) => {
+        const b = e.target.closest('[data-chat-log]');
+        if (!b) return;
+        const id = b.dataset.chatLog;
+        const f = FOODS.find((x) => x.id === id) || state.chat.flatMap((m) => m.picks || []).find((x) => x.id === id);
+        if (!f) return;
+        const t = todayKey();
+        if (!state.mealsByDate[t]) state.mealsByDate[t] = [];
+        state.mealsByDate[t].push({ id: uid(), name: f.name, kcal: f.kcal, protein: f.protein, fiber: f.fiber, satFat: f.satFat });
+        save();
+        renderMain();
+        renderChat();
+        toast(`Logged ${f.name}`);
+      };
+
+      // Goals Sheet
+      document.getElementById('goals-form').onsubmit = (e) => {
+        e.preventDefault();
+        state.goals = {
+          kcal: Number(document.getElementById('g-kcal').value) || 2000,
+          goalWeightLb: Number(document.getElementById('g-weight').value) || 168,
+          protein: Number(document.getElementById('g-protein').value) || 160,
+          fiber: Number(document.getElementById('g-fiber').value) || 32,
+          satFat: Number(document.getElementById('g-satfat').value) || 18,
+        };
+        save(); renderMain(); closeAllSheets(); toast('Targets saved');
+      };
+      document.getElementById('reset-today-weight-btn').onclick = () => {
+        state.weights = (state.weights || []).filter((w) => w.date !== todayKey());
+        save(); renderMain(); closeAllSheets(); toast("Cleared today's weight");
+      };
+      document.getElementById('clear-meals-btn').onclick = () => {
+        state.mealsByDate[todayKey()] = [];
+        save(); renderMain(); closeAllSheets(); toast("Cleared today's meals");
+      };
+
+      // Gemini key settings
+      function renderKeyBadge() {
+        const has = !!getKey();
+        const badge = document.getElementById('ai-key-badge');
+        badge.textContent = has ? '✓ AI connected' : 'Not set';
+        badge.style.color = has ? 'var(--success)' : 'var(--warning)';
+        document.getElementById('g-apikey').value = '';
+        document.getElementById('g-apikey').placeholder = has ? '•••••••• saved (paste to replace)' : 'Paste key (starts with AIza...)';
+      }
+      document.getElementById('save-apikey-btn').onclick = async () => {
+        const v = document.getElementById('g-apikey').value.trim();
+        if (!v) { toast('Paste your key first'); return; }
+        const prev = getKey();
+        try { localStorage.setItem(KEY_STORE, v); } catch (_) {}
+        const btn = document.getElementById('save-apikey-btn');
+        btn.textContent = 'Testing…'; btn.disabled = true;
+        try {
+          await callGemini([{ text: 'Reply with the JSON {"ok": true}' }]);
+          toast('✓ AI key works!');
+          renderKeyBadge();
+        } catch (err) {
+          if (prev) localStorage.setItem(KEY_STORE, prev); else localStorage.removeItem(KEY_STORE);
+          toast(friendlyAiError(err));
+        } finally {
+          btn.textContent = 'Save Key'; btn.disabled = false;
+        }
+      };
+
+      renderMain();
+      if (!getKey()) setTimeout(() => toast('Tip: tap ⚙️ to add your free Gemini key for AI photo scanning'), 800);
+    })();
+  </script>
+</body>
+</html>
