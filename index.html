@@ -9,114 +9,137 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Fitness Hub" />
   <meta name="theme-color" content="#17694f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700&display=swap" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
-      --background: #f6f8f7; --foreground: #0f1f19; --card: #ffffff; --card-foreground: #0f1f19;
-      --primary: #17694f; --primary-foreground: #ffffff; --secondary: #eef2f0; --secondary-foreground: #0f1f19;
-      --muted: #eef2f0; --muted-foreground: #5b6b64; --border: #dde5e1; --accent: #e3f3ec;
-      --chart-1: #2563eb; --chart-2: #16a34a; --warning: #d97706; --error: #dc2626; --success: #16a34a;
+      --background: #f2f2f7; --foreground: #111827; --card: #ffffff; --card-foreground: #111827;
+      --primary: #0f9d58; --primary-foreground: #ffffff; --secondary: #f2f2f7; --secondary-foreground: #111827;
+      --muted: #ececf1; --muted-foreground: #6e6e73; --border: rgba(0, 0, 0, 0.06); --accent: rgba(15, 157, 88, 0.1);
+      --glass: rgba(242, 242, 247, 0.78); --dock: rgba(255, 255, 255, 0.86);
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.045); --shadow-dock: 0 10px 30px rgba(0, 0, 0, 0.12);
+      --chart-1: #007aff; --chart-2: #34c759; --warning: #ff9500; --error: #ff3b30; --success: #34c759;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #0b1210; --foreground: #e8f0ec; --card: #131c19; --card-foreground: #e8f0ec;
-        --primary: #34d399; --primary-foreground: #04261b; --secondary: #1b2622; --secondary-foreground: #e8f0ec;
-        --muted: #1b2622; --muted-foreground: #93a59d; --border: #26332e; --accent: #1b2f27;
-        --chart-1: #60a5fa; --chart-2: #4ade80; --warning: #fbbf24; --error: #f87171; --success: #4ade80;
+        --background: #000000; --foreground: #f5f5f7; --card: #1c1c1e; --card-foreground: #f5f5f7;
+        --primary: #30d158; --primary-foreground: #03200c; --secondary: #2c2c2e; --secondary-foreground: #f5f5f7;
+        --muted: #2c2c2e; --muted-foreground: #98989d; --border: rgba(255, 255, 255, 0.09); --accent: rgba(48, 209, 88, 0.14);
+        --glass: rgba(0, 0, 0, 0.76); --dock: rgba(28, 28, 30, 0.86);
+        --shadow: 0 2px 16px rgba(0, 0, 0, 0.35); --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.55);
+        --chart-1: #0a84ff; --chart-2: #30d158; --warning: #ff9f0a; --error: #ff453a; --success: #30d158;
       }
     }
-    html, body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden; }
-    input, textarea, select { font-size: 16px !important; }
+    html, body {
+      font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    input, textarea, select { font-size: 16px !important; font-family: inherit; outline: none; }
+    input:focus, textarea:focus { border-color: var(--primary) !important; }
     body { padding-top: env(safe-area-inset-top); }
-    nav.fixed, .fixed.bottom-0 { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .apple-glass { background: var(--glass); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
+    .apple-dock { background: var(--dock); backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%); box-shadow: var(--shadow-dock); }
+    .apple-card { background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .dock-wrap { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+    .sheet-card { animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes sheetUp { from { transform: translateY(28px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
     .spin { animation: spin 0.9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .ring-progress { transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease; }
+    .ring-progress { transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div class="max-w-md mx-auto min-h-screen flex flex-col relative pb-24">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col relative pb-28">
 
-    <!-- Minimal Header -->
-    <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] px-4 py-3 flex items-center justify-between gap-2">
+    <!-- Apple-style Frosted Header -->
+    <header class="sticky top-0 z-30 apple-glass border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <h1 class="text-base font-bold leading-tight">Fitness Hub</h1>
-        <p id="header-date" class="text-xs text-[var(--muted-foreground)]">Today</p>
+        <h1 class="text-xl font-bold tracking-tight leading-tight">Fitness Hub</h1>
+        <p id="header-date" class="text-xs font-medium text-[var(--muted-foreground)] mt-0.5">Today</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="header-weight-pill" type="button" class="h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold tabular-nums">
+        <button id="header-weight-pill" type="button" class="h-9 px-3.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold tabular-nums transition-transform active:scale-95" style="box-shadow: var(--shadow)">
           Weight: --
         </button>
-        <button id="open-goals-btn" type="button" aria-label="Edit daily targets" class="w-8 h-8 rounded-full bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <button id="open-goals-btn" type="button" aria-label="Edit daily targets" class="w-9 h-9 rounded-full bg-[var(--card)] border border-[var(--border)] flex items-center justify-center transition-transform active:scale-95" style="box-shadow: var(--shadow)">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- Main Content: Always Clean Running Totals + Selected Day's Meals -->
-    <main class="flex-1 px-4 pt-3 space-y-3.5">
+    <!-- Main Content: Clean Running Totals + Selected Day's Meals -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
 
       <!-- Day Switcher -->
-      <div class="flex items-center justify-between bg-[var(--card)] border border-[var(--border)] rounded-2xl px-2 py-1.5">
-        <button id="day-prev" type="button" aria-label="Previous day" class="w-9 h-9 rounded-xl bg-[var(--secondary)] flex items-center justify-center text-lg font-bold active:scale-95">‹</button>
+      <div class="apple-card flex items-center justify-between rounded-full px-1.5 py-1.5">
+        <button id="day-prev" type="button" aria-label="Previous day" class="w-9 h-9 rounded-full bg-[var(--secondary)] flex items-center justify-center text-lg font-medium transition-transform active:scale-90">‹</button>
         <button id="day-label-btn" type="button" class="flex-1 text-center px-2">
-          <div id="day-title" class="text-sm font-bold leading-tight">Today</div>
-          <div id="day-sub" class="text-xs text-[var(--muted-foreground)]"></div>
+          <div id="day-title" class="text-sm font-bold tracking-tight leading-tight">Today</div>
+          <div id="day-sub" class="text-[11px] font-medium text-[var(--muted-foreground)]"></div>
         </button>
-        <button id="day-next" type="button" aria-label="Next day" class="w-9 h-9 rounded-xl bg-[var(--secondary)] flex items-center justify-center text-lg font-bold active:scale-95">›</button>
+        <button id="day-next" type="button" aria-label="Next day" class="w-9 h-9 rounded-full bg-[var(--secondary)] flex items-center justify-center text-lg font-medium transition-transform active:scale-90">›</button>
       </div>
 
       <!-- Running Daily Totals Card -->
-      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
-        <div class="flex items-center gap-4">
-          <div class="relative w-28 h-28 shrink-0">
+      <section class="apple-card rounded-[28px] p-5 space-y-5">
+        <div class="flex items-center gap-5">
+          <div class="relative w-32 h-32 shrink-0">
             <svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
-              <circle cx="80" cy="80" r="66" fill="none" stroke="var(--secondary)" stroke-width="13" />
-              <circle id="cal-ring" class="ring-progress" cx="80" cy="80" r="66" fill="none" stroke="var(--primary)" stroke-width="13" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69" />
+              <circle cx="80" cy="80" r="66" fill="none" stroke="var(--secondary)" stroke-width="14" />
+              <circle id="cal-ring" class="ring-progress" cx="80" cy="80" r="66" fill="none" stroke="var(--primary)" stroke-width="14" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69" />
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span id="cal-left-val" class="text-xl font-extrabold tabular-nums leading-none">2,000</span>
-              <span id="cal-left-lbl" class="text-xs text-[var(--muted-foreground)] mt-1">kcal left</span>
+              <span id="cal-left-val" class="text-2xl font-bold tracking-tight tabular-nums leading-none">2,000</span>
+              <span id="cal-left-lbl" class="text-xs font-medium text-[var(--muted-foreground)] mt-1">kcal left</span>
             </div>
           </div>
-          <div class="flex-1 space-y-2 min-w-0 text-xs">
-            <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Daily Goal</span>
-              <span id="cal-goal-val" class="font-bold tabular-nums">2,000 kcal</span>
+          <div class="flex-1 space-y-2.5 min-w-0 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-[var(--muted-foreground)] font-medium">Daily Goal</span>
+              <span id="cal-goal-val" class="font-bold tabular-nums text-sm">2,000 kcal</span>
             </div>
-            <div class="flex justify-between">
-              <span id="cal-eaten-lbl" class="text-[var(--muted-foreground)]">Eaten Today</span>
-              <span id="cal-eaten-val" class="font-bold tabular-nums">0 kcal</span>
+            <div class="flex justify-between items-center">
+              <span id="cal-eaten-lbl" class="text-[var(--muted-foreground)] font-medium">Eaten Today</span>
+              <span id="cal-eaten-val" class="font-bold tabular-nums text-sm">0 kcal</span>
             </div>
-            <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Sat Fat Left</span>
-              <span id="satfat-left-val" class="font-bold tabular-nums">18g</span>
+            <div class="flex justify-between items-center">
+              <span class="text-[var(--muted-foreground)] font-medium">Sat Fat Left</span>
+              <span id="satfat-left-val" class="font-bold tabular-nums text-sm">18g</span>
             </div>
           </div>
         </div>
 
         <!-- 3 Key Bars: Protein, Fiber, Saturated Fat Max -->
-        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--border)]">
-          <div class="space-y-1 min-w-0">
-            <div class="text-xs text-[var(--muted-foreground)] font-medium">Protein</div>
+        <div class="grid grid-cols-3 gap-3.5 pt-4 border-t border-[var(--border)]">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] font-medium">
+              <span class="w-2 h-2 rounded-full bg-[var(--chart-1)] shrink-0"></span>Protein
+            </div>
             <div id="bar-protein-txt" class="text-xs font-bold tabular-nums">0 / 160g</div>
-            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div id="bar-protein-fill" class="h-full rounded-full bg-[var(--chart-1)] transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
-          <div class="space-y-1 min-w-0">
-            <div class="text-xs text-[var(--muted-foreground)] font-medium">Fiber</div>
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] font-medium">
+              <span class="w-2 h-2 rounded-full bg-[var(--chart-2)] shrink-0"></span>Fiber
+            </div>
             <div id="bar-fiber-txt" class="text-xs font-bold tabular-nums">0 / 32g</div>
-            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div id="bar-fiber-fill" class="h-full rounded-full bg-[var(--chart-2)] transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
-          <div class="space-y-1 min-w-0">
-            <div class="text-xs text-[var(--muted-foreground)] font-medium">Sat Fat</div>
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] font-medium">
+              <span class="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0"></span>Sat Fat
+            </div>
             <div id="bar-satfat-txt" class="text-xs font-bold tabular-nums">0 / 18g</div>
-            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div class="h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div id="bar-satfat-fill" class="h-full rounded-full bg-[var(--warning)] transition-all duration-300" style="width:0%"></div>
             </div>
           </div>
@@ -124,48 +147,51 @@
       </section>
 
       <!-- Selected Day's Logged Meals (Clean Single List) -->
-      <section class="space-y-2">
-        <div class="flex items-center justify-between px-1">
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between px-2">
           <h2 id="meals-heading" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Today's Meals</h2>
-          <span id="meals-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 items</span>
+          <span id="meals-count" class="text-xs font-medium text-[var(--muted-foreground)] tabular-nums">0 items</span>
         </div>
-        <div id="meals-list" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl divide-y divide-[var(--border)] overflow-hidden"></div>
+        <div id="meals-list" class="apple-card rounded-[24px] divide-y divide-[var(--border)] overflow-hidden"></div>
       </section>
 
     </main>
 
-    <!-- EXACTLY 3 SIMPLE BOTTOM BUTTONS -->
-    <nav aria-label="Primary actions" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-[var(--card)] border-t border-[var(--border)] px-3 py-2.5 grid grid-cols-3 gap-2">
-      <button id="btn-weight" type="button" class="h-12 rounded-2xl border border-[var(--border)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
-        <svg id="btn-weight-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/></svg>
-        <span id="btn-weight-label">Weight</span>
-      </button>
+    <!-- FLOATING APPLE-STYLE 3-BUTTON DOCK -->
+    <div class="dock-wrap fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 px-4 pt-2 pointer-events-none">
+      <nav aria-label="Primary actions" class="apple-dock pointer-events-auto border border-[var(--border)] rounded-[28px] p-1.5 grid grid-cols-3 gap-1.5">
+        <button id="btn-weight" type="button" class="h-12 rounded-full border border-[var(--border)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
+          <svg id="btn-weight-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/></svg>
+          <span id="btn-weight-label">Weight</span>
+        </button>
 
-      <button id="btn-meal" type="button" class="h-12 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-        <span>Add Meal</span>
-      </button>
+        <button id="btn-meal" type="button" class="h-12 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm transition-all active:scale-95">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add Meal</span>
+        </button>
 
-      <button id="btn-chat" type="button" class="h-12 rounded-2xl bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Chat</span>
-      </button>
-    </nav>
+        <button id="btn-chat" type="button" class="h-12 rounded-full bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Chat</span>
+        </button>
+      </nav>
+    </div>
   </div>
 
-  <!-- SHEET 1: ENTER TODAY'S WEIGHT (RENPHO SCREENSHOT) -->
-  <div id="sheet-weight" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
-    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-4">
+  <!-- SHEET 1: ENTER WEIGHT (RENPHO SCREENSHOT) -->
+  <div id="sheet-weight" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end justify-center">
+    <div class="sheet-card w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-[32px] px-5 pt-2.5 pb-7 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-[var(--muted-foreground)]/30 mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-base font-bold">Today's Weight</h2>
+          <h2 class="text-lg font-bold tracking-tight">Today's Weight</h2>
           <p id="weight-sheet-sub" class="text-xs text-[var(--muted-foreground)]">Upload your morning Renpho screenshot</p>
         </div>
-        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-base font-bold flex items-center justify-center active:scale-90">×</button>
       </div>
 
       <!-- Renpho Screenshot Upload & Preview -->
-      <div class="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
+      <div class="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
         <img id="renpho-shot-preview" class="hidden w-full max-h-52 object-contain bg-[var(--background)]" alt="Renpho screenshot preview" />
         <label for="renpho-shot-input" class="flex flex-col items-center justify-center gap-1.5 py-5 px-4 cursor-pointer text-center">
           <svg class="w-6 h-6 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -174,29 +200,29 @@
           <input id="renpho-shot-input" type="file" accept="image/*" class="sr-only" />
         </label>
       </div>
-      <div id="renpho-ai-status" class="hidden text-xs rounded-xl px-3 py-2 bg-[var(--accent)]"></div>
+      <div id="renpho-ai-status" class="hidden text-xs rounded-2xl px-3.5 py-2.5 bg-[var(--accent)]"></div>
 
       <!-- Fast Weight Confirm (Pre-filled with last reading + 0.1/0.5 nudges) -->
       <form id="weight-form" class="space-y-3">
-        <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
+        <div class="grid grid-cols-[1fr_auto] gap-2.5 items-end">
           <div class="space-y-1">
-            <label for="weight-input" class="text-xs text-[var(--muted-foreground)]">Weight (lb)</label>
-            <input id="weight-input" type="number" step="0.1" min="50" max="600" required class="w-full h-11 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-lg font-extrabold tabular-nums" />
+            <label for="weight-input" class="text-xs font-medium text-[var(--muted-foreground)]">Weight (lb)</label>
+            <input id="weight-input" type="number" step="0.1" min="50" max="600" required class="w-full h-12 px-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
           <div class="space-y-1 w-28">
-            <label for="bf-input" class="text-xs text-[var(--muted-foreground)]">Body Fat %</label>
-            <input id="bf-input" type="number" step="0.1" min="3" max="70" placeholder="Optional" class="w-full h-11 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="bf-input" class="text-xs font-medium text-[var(--muted-foreground)]">Body Fat %</label>
+            <input id="bf-input" type="number" step="0.1" min="3" max="70" placeholder="Optional" class="w-full h-12 px-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-1.5">
-          <button type="button" data-nudge="-0.5" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">−0.5</button>
-          <button type="button" data-nudge="-0.1" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">−0.1</button>
-          <button type="button" data-nudge="0.1" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">+0.1</button>
-          <button type="button" data-nudge="0.5" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">+0.5</button>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-nudge="-0.5" class="h-10 rounded-full bg-[var(--secondary)] text-xs font-bold active:scale-95">−0.5</button>
+          <button type="button" data-nudge="-0.1" class="h-10 rounded-full bg-[var(--secondary)] text-xs font-bold active:scale-95">−0.1</button>
+          <button type="button" data-nudge="0.1" class="h-10 rounded-full bg-[var(--secondary)] text-xs font-bold active:scale-95">+0.1</button>
+          <button type="button" data-nudge="0.5" class="h-10 rounded-full bg-[var(--secondary)] text-xs font-bold active:scale-95">+0.5</button>
         </div>
 
-        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Save Today's Weight</button>
+        <button type="submit" class="w-full h-12 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold active:scale-[0.98] transition-transform">Save Weight</button>
       </form>
 
       <!-- Recent 7-Day Weight Mini History -->
@@ -215,26 +241,27 @@
   </div>
 
   <!-- SHEET 2: ADD MEAL (SNAP PHOTO OR QUICK LOG) -->
-  <div id="sheet-meal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
-    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-3.5">
+  <div id="sheet-meal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end justify-center">
+    <div class="sheet-card w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-[32px] px-5 pt-2.5 pb-7 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-[var(--muted-foreground)]/30 mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-base font-bold">Add Meal</h2>
+          <h2 class="text-lg font-bold tracking-tight">Add Meal</h2>
           <p class="text-xs text-[var(--muted-foreground)]">Snap your food — AI fills in the nutrition</p>
         </div>
-        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-base font-bold flex items-center justify-center active:scale-90">×</button>
       </div>
 
       <!-- Photo Capture -->
-      <div class="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
-        <img id="meal-photo-preview" class="hidden w-full max-h-44 object-cover" alt="Meal photo" />
+      <div class="rounded-3xl border border-[var(--border)] bg-[var(--secondary)] overflow-hidden">
+        <img id="meal-photo-preview" class="hidden w-full max-h-48 object-cover" alt="Meal photo" />
         <div class="grid grid-cols-2 gap-2 p-2.5">
-          <label for="meal-camera-input" class="h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+          <label for="meal-camera-input" class="h-11 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             Take Photo
             <input id="meal-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" />
           </label>
-          <label for="meal-library-input" class="h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold flex items-center justify-center cursor-pointer">
+          <label for="meal-library-input" class="h-11 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold flex items-center justify-center cursor-pointer active:scale-95 transition-transform">
             Photo Library
             <input id="meal-library-input" type="file" accept="image/*" class="sr-only" />
           </label>
@@ -242,30 +269,30 @@
       </div>
 
       <!-- AI Photo Scan Panel -->
-      <div id="meal-ai-panel" class="hidden space-y-2">
-        <div id="meal-ai-status" class="text-xs rounded-xl px-3 py-2.5 bg-[var(--accent)]"></div>
-        <div id="meal-ai-items" class="hidden text-xs rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]"></div>
+      <div id="meal-ai-panel" class="hidden space-y-2.5">
+        <div id="meal-ai-status" class="text-xs rounded-2xl px-3.5 py-2.5 bg-[var(--accent)]"></div>
+        <div id="meal-ai-items" class="hidden text-xs rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"></div>
         <div class="flex gap-2">
-          <input id="meal-ai-hint" type="text" placeholder="Optional: add details (e.g. 2 tacos, extra cheese)" class="min-w-0 flex-1 h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
-          <button id="meal-ai-rescan" type="button" class="h-10 px-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold shrink-0">Re-scan</button>
+          <input id="meal-ai-hint" type="text" placeholder="Optional: add details (e.g. 2 tacos, extra cheese)" class="min-w-0 flex-1 h-10 px-3.5 rounded-full bg-[var(--background)] border border-[var(--border)]" />
+          <button id="meal-ai-rescan" type="button" class="h-10 px-4 rounded-full bg-[var(--secondary)] text-xs font-bold shrink-0 active:scale-95">Re-scan</button>
         </div>
       </div>
 
       <!-- Your Usuals & Recent Meals (auto-populated; 3+ times pinned at top) -->
-      <div id="meal-usuals-wrap" class="hidden space-y-2"></div>
+      <div id="meal-usuals-wrap" class="hidden space-y-2.5"></div>
 
       <!-- Quick Food Search / Plate Input -->
-      <div class="space-y-2">
-        <input id="meal-search-input" type="search" placeholder="Search your usuals or foods..." class="w-full h-11 px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+      <div class="space-y-2.5">
+        <input id="meal-search-input" type="search" placeholder="Search your usuals or foods..." class="w-full h-11 px-4 rounded-full bg-[var(--background)] border border-[var(--border)]" />
         <div id="meal-quick-chips" class="flex flex-wrap gap-1.5">
-          <button type="button" data-quick-food="f-chicken" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Chicken</button>
-          <button type="button" data-quick-food="f-salmon" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Salmon</button>
-          <button type="button" data-quick-food="f-eggs" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Eggs</button>
-          <button type="button" data-quick-food="f-yogurt" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Yogurt</button>
-          <button type="button" data-quick-food="f-lentils" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Lentils</button>
-          <button type="button" data-quick-food="f-avocado" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Avocado</button>
-          <button type="button" data-quick-food="f-berries" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Berries</button>
-          <button type="button" data-quick-food="f-broccoli" class="h-7 px-2.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">+ Broccoli</button>
+          <button type="button" data-quick-food="f-chicken" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Chicken</button>
+          <button type="button" data-quick-food="f-salmon" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Salmon</button>
+          <button type="button" data-quick-food="f-eggs" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Eggs</button>
+          <button type="button" data-quick-food="f-yogurt" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Yogurt</button>
+          <button type="button" data-quick-food="f-lentils" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Lentils</button>
+          <button type="button" data-quick-food="f-avocado" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Avocado</button>
+          <button type="button" data-quick-food="f-berries" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Berries</button>
+          <button type="button" data-quick-food="f-broccoli" class="h-8 px-3 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">+ Broccoli</button>
         </div>
       </div>
 
@@ -273,93 +300,97 @@
       <div id="meal-search-results" class="hidden space-y-1.5 max-h-44 overflow-y-auto"></div>
 
       <!-- Editable Meal Entry Form -->
-      <form id="meal-log-form" class="space-y-2.5 pt-2 border-t border-[var(--border)]">
-        <input id="meal-name-input" type="text" required placeholder="Meal name (e.g. Grilled Salmon Bowl)" class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] font-medium" />
-        <div class="grid grid-cols-4 gap-1.5">
+      <form id="meal-log-form" class="space-y-3 pt-3 border-t border-[var(--border)]">
+        <input id="meal-name-input" type="text" required placeholder="Meal name (e.g. Grilled Salmon Bowl)" class="w-full h-11 px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-medium" />
+        <div class="grid grid-cols-4 gap-2">
           <div class="space-y-1">
-            <label for="meal-kcal-input" class="text-xs text-[var(--muted-foreground)]">kcal</label>
-            <input id="meal-kcal-input" type="number" min="0" required placeholder="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
+            <label for="meal-kcal-input" class="text-xs font-medium text-[var(--muted-foreground)]">kcal</label>
+            <input id="meal-kcal-input" type="number" min="0" required placeholder="0" class="w-full h-11 px-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="meal-protein-input" class="text-xs text-[var(--muted-foreground)]">Prot g</label>
-            <input id="meal-protein-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
+            <label for="meal-protein-input" class="text-xs font-medium text-[var(--muted-foreground)]">Prot g</label>
+            <input id="meal-protein-input" type="number" min="0" step="0.5" value="0" class="w-full h-11 px-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="meal-fiber-input" class="text-xs text-[var(--muted-foreground)]">Fib g</label>
-            <input id="meal-fiber-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
+            <label for="meal-fiber-input" class="text-xs font-medium text-[var(--muted-foreground)]">Fib g</label>
+            <input id="meal-fiber-input" type="number" min="0" step="0.5" value="0" class="w-full h-11 px-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="meal-satfat-input" class="text-xs text-[var(--muted-foreground)]">Sat g</label>
-            <input id="meal-satfat-input" type="number" min="0" step="0.5" value="0" class="w-full h-10 px-2 rounded-xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
+            <label for="meal-satfat-input" class="text-xs font-medium text-[var(--muted-foreground)]">Sat g</label>
+            <input id="meal-satfat-input" type="number" min="0" step="0.5" value="0" class="w-full h-11 px-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold text-center tabular-nums" />
           </div>
         </div>
-        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Log Meal</button>
+        <button type="submit" class="w-full h-12 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold active:scale-[0.98] transition-transform">Log Meal</button>
       </form>
     </div>
   </div>
 
   <!-- SHEET 3: COACH CHAT -->
-  <div id="sheet-chat" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
-    <div class="w-full max-w-md h-[84vh] bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
-        <div>
-          <h2 class="text-base font-bold">Fitness Hub Chat</h2>
-          <p id="chat-sub" class="text-xs text-[var(--muted-foreground)]">Ask what to eat to hit your numbers</p>
+  <div id="sheet-chat" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end justify-center">
+    <div class="sheet-card w-full max-w-md h-[86vh] bg-[var(--card)] border-t border-[var(--border)] rounded-t-[32px] flex flex-col overflow-hidden">
+      <div class="pt-2.5 px-5 pb-3 border-b border-[var(--border)] space-y-2 shrink-0">
+        <div class="w-10 h-1 rounded-full bg-[var(--muted-foreground)]/30 mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight">Fitness Hub Chat</h2>
+            <p id="chat-sub" class="text-xs text-[var(--muted-foreground)]">Ask what to eat to hit your numbers</p>
+          </div>
+          <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-base font-bold flex items-center justify-center active:scale-90">×</button>
         </div>
-        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
       </div>
 
       <!-- Messages -->
-      <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-3"></div>
+      <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3.5 space-y-3"></div>
 
       <!-- Quick Prompt Chips + Input -->
-      <div class="p-3 border-t border-[var(--border)] space-y-2 shrink-0 bg-[var(--card)]">
+      <div class="p-3.5 border-t border-[var(--border)] space-y-2.5 shrink-0 bg-[var(--card)]" style="padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));">
         <div class="flex gap-1.5 overflow-x-auto pb-0.5">
-          <button type="button" data-chat-prompt="What should I eat next?" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">What should I eat next?</button>
-          <button type="button" data-chat-prompt="How are my numbers today?" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">Check my numbers</button>
-          <button type="button" data-chat-prompt="High-fiber low sat fat snack" class="shrink-0 h-8 px-3 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">High-fiber snack</button>
+          <button type="button" data-chat-prompt="What should I eat next?" class="shrink-0 h-8 px-3.5 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">What should I eat next?</button>
+          <button type="button" data-chat-prompt="How are my numbers today?" class="shrink-0 h-8 px-3.5 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">Check my numbers</button>
+          <button type="button" data-chat-prompt="High-fiber low sat fat snack" class="shrink-0 h-8 px-3.5 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">High-fiber snack</button>
         </div>
         <form id="chat-form" class="flex items-center gap-2 w-full">
-          <input id="chat-input" type="text" placeholder="Ask about dinner, macros, or weight..." autocomplete="off" class="min-w-0 flex-1 h-10 px-3.5 rounded-full bg-[var(--background)] border border-[var(--border)]" />
-          <button type="submit" class="h-10 px-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">Send</button>
+          <input id="chat-input" type="text" placeholder="Ask about dinner, macros, or weight..." autocomplete="off" class="min-w-0 flex-1 h-11 px-4 rounded-full bg-[var(--background)] border border-[var(--border)]" />
+          <button type="submit" class="h-11 px-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0 active:scale-95">Send</button>
         </form>
       </div>
     </div>
   </div>
 
   <!-- SHEET 4: GOALS DRAWER (Compact Settings) -->
-  <div id="sheet-goals" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
-    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 space-y-3.5">
+  <div id="sheet-goals" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end justify-center">
+    <div class="sheet-card w-full max-w-md max-h-[88vh] overflow-y-auto bg-[var(--card)] border-t border-[var(--border)] rounded-t-[32px] px-5 pt-2.5 pb-7 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-[var(--muted-foreground)]/30 mx-auto"></div>
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold">Daily Targets</h2>
-        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-base font-bold">×</button>
+        <h2 class="text-lg font-bold tracking-tight">Daily Targets</h2>
+        <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-base font-bold flex items-center justify-center active:scale-90">×</button>
       </div>
       <form id="goals-form" class="space-y-3">
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1">
-            <label for="g-kcal" class="text-xs text-[var(--muted-foreground)]">Calories (kcal)</label>
-            <input id="g-kcal" type="number" min="1000" max="5000" step="50" required class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="g-kcal" class="text-xs font-medium text-[var(--muted-foreground)]">Calories (kcal)</label>
+            <input id="g-kcal" type="number" min="1000" max="5000" step="50" required class="w-full h-11 px-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="g-weight" class="text-xs text-[var(--muted-foreground)]">Goal Weight (lb)</label>
-            <input id="g-weight" type="number" min="70" max="500" step="0.5" required class="w-full h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="g-weight" class="text-xs font-medium text-[var(--muted-foreground)]">Goal Weight (lb)</label>
+            <input id="g-weight" type="number" min="70" max="500" step="0.5" required class="w-full h-11 px-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div class="space-y-1">
-            <label for="g-protein" class="text-xs text-[var(--muted-foreground)]">Protein (g)</label>
-            <input id="g-protein" type="number" min="20" max="400" step="5" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="g-protein" class="text-xs font-medium text-[var(--muted-foreground)]">Protein (g)</label>
+            <input id="g-protein" type="number" min="20" max="400" step="5" required class="w-full h-11 px-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="g-fiber" class="text-xs text-[var(--muted-foreground)]">Fiber (g)</label>
-            <input id="g-fiber" type="number" min="10" max="100" step="1" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="g-fiber" class="text-xs font-medium text-[var(--muted-foreground)]">Fiber (g)</label>
+            <input id="g-fiber" type="number" min="10" max="100" step="1" required class="w-full h-11 px-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
           <div class="space-y-1">
-            <label for="g-satfat" class="text-xs text-[var(--muted-foreground)]">Max Sat Fat (g)</label>
-            <input id="g-satfat" type="number" min="5" max="60" step="1" required class="w-full h-10 px-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold tabular-nums" />
+            <label for="g-satfat" class="text-xs font-medium text-[var(--muted-foreground)]">Max Sat Fat (g)</label>
+            <input id="g-satfat" type="number" min="5" max="60" step="1" required class="w-full h-11 px-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-bold tabular-nums" />
           </div>
         </div>
-        <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Save Targets</button>
+        <button type="submit" class="w-full h-12 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold active:scale-[0.98] transition-transform">Save Targets</button>
       </form>
       <div class="pt-3 border-t border-[var(--border)] space-y-2">
         <div class="flex items-center justify-between">
@@ -367,20 +398,20 @@
           <span id="ai-key-badge" class="text-xs font-semibold"></span>
         </div>
         <div class="flex gap-2">
-          <input id="g-apikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key (starts with AIza...)" class="flex-1 h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm" />
-          <button id="save-apikey-btn" type="button" class="h-10 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">Save Key</button>
+          <input id="g-apikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key (starts with AIza...)" class="min-w-0 flex-1 h-11 px-4 rounded-full bg-[var(--background)] border border-[var(--border)]" />
+          <button id="save-apikey-btn" type="button" class="h-11 px-4 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0 active:scale-95">Save Key</button>
         </div>
         <p class="text-xs text-[var(--muted-foreground)]">Free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[var(--primary)] font-semibold underline">aistudio.google.com/apikey</a>. Stored only on this phone.</p>
       </div>
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
-        <button id="reset-today-weight-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">Clear Today's Weight</button>
-        <button id="clear-meals-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] text-xs font-semibold">Clear Today's Meals</button>
+        <button id="reset-today-weight-btn" type="button" class="h-10 rounded-full bg-[var(--secondary)] text-xs font-semibold active:scale-95">Clear Day's Weight</button>
+        <button id="clear-meals-btn" type="button" class="h-10 rounded-full bg-[var(--secondary)] text-[var(--error)] text-xs font-semibold active:scale-95">Clear Day's Meals</button>
       </div>
     </div>
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-xl"></div>
 
   <script>
     (() => {
@@ -687,11 +718,11 @@
         const wPill = document.getElementById('header-weight-pill');
 
         if (wToday) {
-          wBtn.className = 'h-12 rounded-2xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-55 flex items-center justify-center gap-1.5 text-xs font-semibold transition-all';
+          wBtn.className = 'h-12 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-55 flex items-center justify-center gap-1.5 text-xs font-semibold transition-all';
           wLbl.textContent = 'Weight ✓';
           wPill.textContent = `${wToday.weightLb} lb ✓`;
         } else {
-          wBtn.className = 'h-12 rounded-2xl border border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95';
+          wBtn.className = 'h-12 rounded-full bg-[var(--accent)] text-[var(--primary)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95';
           wLbl.textContent = 'Weight';
           wPill.textContent = latestW ? `Last: ${latestW.weightLb} lb` : 'Log Weight';
         }
