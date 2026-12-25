@@ -407,6 +407,20 @@
     </div>
   </div>
 
+  <!-- Confirm Delete Meal Dialog -->
+  <div id="sheet-confirm-delete" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="sheet-card w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-[28px] p-5 text-center space-y-4" style="box-shadow: var(--shadow-dock)">
+      <div class="space-y-1.5">
+        <h3 class="text-base font-bold tracking-tight">Delete Meal?</h3>
+        <p id="confirm-delete-msg" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="confirm-delete-cancel" type="button" class="h-11 rounded-full bg-[var(--secondary)] text-sm font-semibold active:scale-95">Cancel</button>
+        <button id="confirm-delete-ok" type="button" class="h-11 rounded-full bg-[var(--error)] text-white text-sm font-bold active:scale-95">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-xl"></div>
 
@@ -898,15 +912,29 @@
         openSheet('sheet-goals');
       };
 
-      // Delete meal from selected day's list
-      document.getElementById('meals-list').onclick = (e) => {
-        const b = e.target.closest('[data-del-meal]');
-        if (!b) return;
+      // Delete meal from selected day's list (with confirmation)
+      let pendingDeleteMealId = null;
+      const delDialog = document.getElementById('sheet-confirm-delete');
+      const closeDelDialog = () => { pendingDeleteMealId = null; delDialog.classList.add('hidden'); };
+      document.getElementById('confirm-delete-cancel').onclick = closeDelDialog;
+      delDialog.onclick = (e) => { if (e.target === delDialog) closeDelDialog(); };
+      document.getElementById('confirm-delete-ok').onclick = () => {
+        if (!pendingDeleteMealId) return;
         const list = state.mealsByDate[selectedDate] || [];
-        state.mealsByDate[selectedDate] = list.filter((m) => m.id !== b.dataset.delMeal);
+        state.mealsByDate[selectedDate] = list.filter((m) => m.id !== pendingDeleteMealId);
+        closeDelDialog();
         save();
         renderMain();
         toast('Meal removed');
+      };
+      document.getElementById('meals-list').onclick = (e) => {
+        const b = e.target.closest('[data-del-meal]');
+        if (!b) return;
+        const meal = (state.mealsByDate[selectedDate] || []).find((m) => m.id === b.dataset.delMeal);
+        if (!meal) return;
+        pendingDeleteMealId = meal.id;
+        document.getElementById('confirm-delete-msg').textContent = `Remove "${meal.name}" (${meal.kcal} kcal)?`;
+        delDialog.classList.remove('hidden');
       };
 
       // Weight Sheet: Renpho Screenshot Preview, Nudges, Save, CSV Import
