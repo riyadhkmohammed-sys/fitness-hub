@@ -347,6 +347,17 @@
         </div>
         <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Save Targets</button>
       </form>
+      <div class="pt-3 border-t border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="g-apikey" class="text-xs font-bold">Gemini AI Key</label>
+          <span id="ai-key-badge" class="text-xs font-semibold"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="g-apikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key (starts with AIza...)" class="flex-1 h-10 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm" />
+          <button id="save-apikey-btn" type="button" class="h-10 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">Save Key</button>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[var(--primary)] font-semibold underline">aistudio.google.com/apikey</a>. Stored only on this phone.</p>
+      </div>
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
         <button id="reset-today-weight-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">Clear Today's Weight</button>
         <button id="clear-meals-btn" type="button" class="h-9 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-[var(--error)] text-xs font-semibold">Clear Today's Meals</button>
