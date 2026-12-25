@@ -282,10 +282,10 @@
         </button>
       </div>
 
-      <!-- Single Describe / Dictate Bar -->
-      <form id="meal-voice-form" class="flex items-center gap-2">
-        <input id="meal-voice-input" type="text" placeholder="Describe what you ate..." class="min-w-0 flex-1 h-11 px-4 rounded-full bg-[var(--background)] border border-[var(--border)]" />
-        <button id="meal-voice-go" type="submit" class="h-11 px-4 rounded-full bg-[var(--secondary)] text-xs font-bold shrink-0 active:scale-95">Calculate</button>
+      <!-- Bigger Describe / Dictate Box -->
+      <form id="meal-voice-form" class="space-y-2.5">
+        <textarea id="meal-voice-input" rows="3" placeholder="Describe what you ate…&#10;e.g. 2 scrambled eggs, sourdough toast with butter, and black coffee" class="w-full p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] resize-none leading-snug"></textarea>
+        <button id="meal-voice-go" type="submit" class="w-full h-11 rounded-full bg-[var(--secondary)] text-xs font-bold active:scale-[0.98] transition-transform">Calculate Nutrition</button>
       </form>
 
       <!-- AI Result Panel (only visible after photo or voice scan) -->
@@ -298,11 +298,8 @@
         </div>
       </div>
 
-      <!-- Your Usuals & Recent Meals (only shown once you've logged meals) -->
-      <div id="meal-usuals-wrap" class="hidden space-y-2"></div>
-
-      <!-- Editable Meal Entry Form -->
-      <form id="meal-log-form" class="space-y-3 pt-3 border-t border-[var(--border)]">
+      <!-- Editable Meal Entry Form (hidden until AI fills it or user taps Enter manually) -->
+      <form id="meal-log-form" class="hidden space-y-3 pt-3 border-t border-[var(--border)]">
         <input id="meal-name-input" type="text" required placeholder="Meal name" class="w-full h-11 px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-medium" />
         <div class="grid grid-cols-4 gap-2">
           <div class="space-y-1">
@@ -324,6 +321,11 @@
         </div>
         <button type="submit" class="w-full h-12 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold active:scale-[0.98] transition-transform">Log Meal</button>
       </form>
+
+      <!-- Your Usuals & Recent Meals (only shown once you've logged meals) -->
+      <div id="meal-usuals-wrap" class="hidden space-y-2"></div>
+
+      <button id="meal-manual-toggle" type="button" class="w-full py-1 text-center text-xs font-medium text-[var(--muted-foreground)]">Enter numbers manually</button>
     </div>
   </div>
 
@@ -1196,6 +1198,12 @@
         if (speechRec) { try { speechRec.stop(); } catch (_) {} speechRec = null; }
         setListeningUI(false);
       };
+      const mealFormEl = document.getElementById('meal-log-form');
+      const manualToggleBtn = document.getElementById('meal-manual-toggle');
+      const showMealForm = () => { mealFormEl.classList.remove('hidden'); manualToggleBtn.classList.add('hidden'); };
+      const hideMealForm = () => { mealFormEl.classList.add('hidden'); manualToggleBtn.classList.remove('hidden'); };
+      manualToggleBtn.onclick = () => { showMealForm(); document.getElementById('meal-name-input').focus(); };
+
       const resetMealAi = () => {
         stopListening();
         mealScanImage = null; pendingMealPhoto = null;
@@ -1204,6 +1212,7 @@
         document.getElementById('meal-ai-hint').value = '';
         voiceInput.value = '';
         document.getElementById('meal-photo-preview').classList.add('hidden');
+        hideMealForm();
       };
 
       function applyAiMealResult(out) {
@@ -1222,6 +1231,7 @@
         document.getElementById('meal-protein-input').value = protein;
         document.getElementById('meal-fiber-input').value = fiber;
         document.getElementById('meal-satfat-input').value = satFat;
+        showMealForm();
 
         const conf = String(out.confidence || 'medium').toLowerCase();
         setMealStatus(
@@ -1369,6 +1379,7 @@
           fibEl.value = f.fiber;
           satEl.value = f.satFat;
         }
+        showMealForm();
       }
 
       function renderUsuals() {
