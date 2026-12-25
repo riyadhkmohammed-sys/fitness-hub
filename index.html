@@ -82,6 +82,21 @@
         <button id="day-next" type="button" aria-label="Next day" class="w-9 h-9 rounded-full bg-[var(--secondary)] flex items-center justify-center text-lg font-medium transition-transform active:scale-90">›</button>
       </div>
 
+      <!-- Coach's Weight Reflection Card (shows after logging weight) -->
+      <section id="weight-reflection-card" class="hidden apple-card rounded-[24px] p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-sm">✨</span>
+            <h2 id="reflection-title" class="text-sm font-bold tracking-tight truncate">Morning Check-In</h2>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="reflection-refresh" type="button" aria-label="Refresh reflection" class="w-7 h-7 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-xs font-bold flex items-center justify-center active:scale-90">↻</button>
+            <button id="reflection-close" type="button" aria-label="Hide reflection" class="w-7 h-7 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-sm font-bold flex items-center justify-center active:scale-90">×</button>
+          </div>
+        </div>
+        <div id="reflection-body" class="text-xs leading-relaxed space-y-2"></div>
+      </section>
+
       <!-- Running Daily Totals Card -->
       <section class="apple-card rounded-[28px] p-5 space-y-5">
         <div class="flex items-center gap-5">
@@ -734,6 +749,7 @@
           wBtn.className = 'h-12 rounded-full bg-[var(--accent)] text-[var(--primary)] flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95';
           wLbl.textContent = 'Weight';
         }
+        renderReflectionCard();
 
         // Meals List
         const meals = todayMeals();
@@ -948,7 +964,7 @@
           status.classList.remove('hidden');
         };
         try {
-          const shot = await resizeImage(file, 1600, 0.85);
+          const shot = await resizeImage(file, 1024, 0.78);
           e.target.value = '';
           const img = document.getElementById('renpho-shot-preview');
           img.src = shot;
@@ -967,10 +983,131 @@
           document.getElementById('weight-input').value = w;
           const bf = Number(out.body_fat_pct);
           if (bf > 0 && bf < 70) document.getElementById('bf-input').value = r1(bf);
-          setStatus(`✓ Read <strong>${w} lb</strong>${bf > 0 ? ` · ${r1(bf)}% body fat` : ''} — tap <strong>Save Today's Weight</strong>.`);
+          setStatus(`✓ Read <strong>${w} lb</strong>${bf > 0 ? ` · ${r1(bf)}% body fat` : ''} — tap <strong>Save Weight</strong>.`);
         } catch (err) {
           setStatus(friendlyAiError(err) + ' You can type your weight below.', true);
         }
+      };
+
+      // Weight Reflection (Morning Check-In)
+      let reflectionBusyDate = null;
+
+      function buildFallbackReflection(dateKey) {
+        const logs = sortedWeights().filter((x) => x.date <= dateKey);
+        const cur = logs[logs.length - 1];
+        const prev = logs[logs.length - 2];
+        const g = state.goals;
+        const yKey = shiftKey(dateKey, -1);
+        const yMeals = state.mealsByDate[yKey] || [];
+        const yTot = yMeals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, protein: r1(a.protein + m.protein), fiber: r1(a.fiber + m.fiber), satFat: r1(a.satFat + m.satFat) }), { kcal: 0, protein: 0, fiber: 0, satFat: 0 });
+        const delta = prev ? r1(cur.weightLb - prev.weightLb) : null;
+        const toGoal = r1(cur.weightLb - g.goalWeightLb);
+
+        const trend = delta == null
+          ? `Nice job checking in at ${cur.weightLb} lb — showing up daily gives us the baseline we need (${toGoal > 0 ? `${toGoal} lb from your ${g.goalWeightLb} lb goal` : 'at your goal weight'}).`
+          : delta < 0
+            ? `You're down ${Math.abs(delta)} lb from your last weigh-in (${cur.weightLb} lb). Great momentum — keep riding steady habits rather than pushing harder.`
+            : delta === 0
+              ? `Holding steady at ${cur.weightLb} lb — consistency is a win, and fat loss often shows up in drops after a few flat days.`
+              : `Up ${delta} lb to ${cur.weightLb} lb from your last weigh-in. Normal daily swings of 0.5–2 lb are usually water, sodium, or digestion — not fat gain.`;
+
+        let yesterday;
+        if (!yMeals.length) {
+          yesterday = `No meals were logged yesterday, so it's hard to tie today's scale number to food — logging even rough estimates helps spot patterns.`;
+        } else {
+          const calDiff = yTot.kcal - g.kcal;
+          const notes = [];
+          notes.push(calDiff <= 100 ? `Calories were right in range (${yTot.kcal}/${g.kcal} kcal)` : `Calories ran ${calDiff} kcal over target (${yTot.kcal}/${g.kcal} kcal)`);
+          if (yTot.protein < g.protein - 20) notes.push(`protein was light (${yTot.protein}/${g.protein}g)`);
+          if (yTot.fiber < g.fiber - 6) notes.push(`fiber was low (${yTot.fiber}/${g.fiber}g)`);
+          if (yTot.satFat > g.satFat) notes.push(`saturated fat went over (${yTot.satFat}/${g.satFat}g)`);
+          yesterday = `${notes.join(', ')}.`;
+        }
+
+        const focusParts = [];
+        if (yMeals.length && yTot.protein < g.protein - 20) focusParts.push(`front-load protein early to hit ${g.protein}g`);
+        if (yMeals.length && yTot.fiber < g.fiber - 6) focusParts.push(`add a high-fiber side (berries, lentils, or greens) toward ${g.fiber}g`);
+        if (yMeals.length && yTot.satFat > g.satFat) focusParts.push(`keep saturated fat under ${g.satFat}g with lean proteins`);
+        const today = focusParts.length
+          ? `Today: aim for ${g.kcal} kcal, hydrate well, and ${focusParts.join(' and ')}.`
+          : `Today: stay near ${g.kcal} kcal, hit ${g.protein}g protein and ${g.fiber}g fiber, and drink plenty of water.`;
+
+        return { headline: `Check-In · ${cur.weightLb} lb`, trend, yesterday, today };
+      }
+
+      function renderReflectionCard() {
+        const card = document.getElementById('weight-reflection-card');
+        const body = document.getElementById('reflection-body');
+        const title = document.getElementById('reflection-title');
+        const w = todayWeightEntry();
+        if (!w || w.reflectionHidden) { card.classList.add('hidden'); return; }
+        card.classList.remove('hidden');
+        if (reflectionBusyDate === selectedDate) {
+          title.textContent = `Check-In · ${w.weightLb} lb`;
+          body.innerHTML = `<div class="text-[var(--muted-foreground)]"><span class="inline-block spin">⟳</span> Reviewing your weight &amp; yesterday's meals…</div>`;
+          return;
+        }
+        if (!w.reflection) {
+          title.textContent = `Check-In · ${w.weightLb} lb`;
+          body.innerHTML = `<button id="reflection-trigger-btn" type="button" class="w-full h-10 rounded-full bg-[var(--accent)] text-[var(--primary)] font-bold text-xs active:scale-95">✨ Get coach reflection on today's weight</button>`;
+          document.getElementById('reflection-trigger-btn').onclick = () => generateWeightReflection(selectedDate);
+          return;
+        }
+        const r = w.reflection;
+        title.textContent = r.headline || `Check-In · ${w.weightLb} lb`;
+        body.innerHTML = `
+          <div><span class="font-bold text-[var(--primary)]">How you're doing:</span> ${esc(r.trend || '')}</div>
+          <div><span class="font-bold">From yesterday:</span> ${esc(r.yesterday || '')}</div>
+          <div class="rounded-2xl bg-[var(--accent)] px-3 py-2"><span class="font-bold text-[var(--primary)]">Today's plan:</span> ${esc(r.today || '')}</div>`;
+      }
+
+      async function generateWeightReflection(dateKey) {
+        const entry = (state.weights || []).find((x) => x.date === dateKey);
+        if (!entry) return;
+        entry.reflectionHidden = false;
+        reflectionBusyDate = dateKey;
+        renderReflectionCard();
+
+        const logs = sortedWeights().filter((x) => x.date <= dateKey).slice(-7);
+        const yKey = shiftKey(dateKey, -1);
+        const yMeals = state.mealsByDate[yKey] || [];
+        const yTot = yMeals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, protein: r1(a.protein + m.protein), fiber: r1(a.fiber + m.fiber), satFat: r1(a.satFat + m.satFat) }), { kcal: 0, protein: 0, fiber: 0, satFat: 0 });
+        const g = state.goals;
+
+        try {
+          if (!getKey()) throw new Error('NO_KEY');
+          const yList = yMeals.map((m) => `- ${m.name} (${m.kcal} kcal, P ${m.protein}g, Fib ${m.fiber}g, Sat ${m.satFat}g)`).join('\n') || '(no meals logged yesterday)';
+          const wHist = logs.map((x) => `${x.date}: ${x.weightLb} lb${x.bodyFatPct != null ? ` (${x.bodyFatPct}% BF)` : ''}`).join(', ');
+          const out = await callGemini([{ text:
+            `You are a warm, encouraging, realistic health & nutrition coach. The user just logged their morning weight.\n` +
+            `Today's date: ${dateKey}. Logged weight: ${entry.weightLb} lb${entry.bodyFatPct != null ? `, body fat ${entry.bodyFatPct}%` : ''}. Goal weight: ${g.goalWeightLb} lb.\n` +
+            `Recent weight history: ${wHist}\n` +
+            `Daily targets: ${g.kcal} kcal, protein ${g.protein}g, fiber ${g.fiber}g, max saturated fat ${g.satFat}g.\n` +
+            `Yesterday (${yKey}) meals:\n${yList}\n` +
+            `Yesterday totals: ${yTot.kcal} kcal, protein ${yTot.protein}g, fiber ${yTot.fiber}g, sat fat ${yTot.satFat}g.\n` +
+            `Write a positive yet realistic morning coaching reflection. Be honest about normal water/sodium/carb/digestion weight fluctuations when relevant, connect specifically to yesterday's actual meals/macros (don't invent foods they didn't eat), and give 1–2 concrete, doable focuses for today.\n` +
+            `Return ONLY JSON: {"headline": "short upbeat 3-5 word title", "trend": "1-2 sentences on how they are doing and the scale trend", "yesterday": "1-2 sentences connecting today's weight to yesterday's meals/macros", "today": "1-2 sentences with a realistic, actionable focus for today"}.` }]);
+          if (!out || !out.trend || !out.today) throw new Error('Incomplete reply');
+          entry.reflection = {
+            headline: String(out.headline || `Check-In · ${entry.weightLb} lb`),
+            trend: String(out.trend),
+            yesterday: String(out.yesterday || ''),
+            today: String(out.today),
+          };
+        } catch (_) {
+          entry.reflection = buildFallbackReflection(dateKey);
+        } finally {
+          if (reflectionBusyDate === dateKey) reflectionBusyDate = null;
+          save();
+          renderReflectionCard();
+        }
+      }
+
+      document.getElementById('reflection-refresh').onclick = () => generateWeightReflection(selectedDate);
+      document.getElementById('reflection-close').onclick = () => {
+        const entry = (state.weights || []).find((x) => x.date === selectedDate);
+        if (entry) { entry.reflectionHidden = true; save(); }
+        renderReflectionCard();
       };
 
       document.querySelectorAll('[data-nudge]').forEach((b) => b.onclick = () => {
@@ -986,12 +1123,13 @@
         const bf = bfRaw ? r1(bfRaw) : null;
         const t = selectedDate;
         const map = new Map((state.weights || []).map((x) => [x.date, x]));
-        map.set(t, { date: t, weightLb: w, bodyFatPct: bf });
+        map.set(t, { date: t, weightLb: w, bodyFatPct: bf, reflection: null, reflectionHidden: false });
         state.weights = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
         save();
         renderMain();
         closeAllSheets();
         toast(`Saved ${w} lb for ${isSelectedToday() ? 'today' : formatDayTitle(t)}`);
+        generateWeightReflection(t);
       };
 
       document.getElementById('renpho-csv-input').onchange = (e) => {
