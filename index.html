@@ -259,7 +259,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-lg font-bold tracking-tight">Add Meal</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Snap your food — AI fills in the nutrition</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Snap a photo, speak it, or describe your meal</p>
         </div>
         <button type="button" data-close-sheet class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] text-base font-bold flex items-center justify-center active:scale-90">×</button>
       </div>
@@ -280,7 +280,17 @@
         </div>
       </div>
 
-      <!-- AI Photo Scan Panel -->
+      <!-- Speak or Describe Meal (AI calculates nutrition from voice/text) -->
+      <form id="meal-voice-form" class="flex items-center gap-2">
+        <button id="meal-voice-btn" type="button" aria-label="Speak meal" class="h-11 px-3.5 rounded-full bg-[var(--accent)] text-[var(--primary)] text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span id="meal-voice-lbl">Speak</span>
+        </button>
+        <input id="meal-voice-input" type="text" placeholder="Or say/type what you ate..." class="min-w-0 flex-1 h-11 px-3.5 rounded-full bg-[var(--background)] border border-[var(--border)]" />
+        <button id="meal-voice-go" type="submit" class="h-11 px-3.5 rounded-full bg-[var(--secondary)] text-xs font-bold shrink-0 active:scale-95">Go</button>
+      </form>
+
+      <!-- AI Photo / Voice Scan Panel -->
       <div id="meal-ai-panel" class="hidden space-y-2.5">
         <div id="meal-ai-status" class="text-xs rounded-2xl px-3.5 py-2.5 bg-[var(--accent)]"></div>
         <div id="meal-ai-items" class="hidden text-xs rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"></div>
@@ -1180,24 +1190,74 @@
         e.target.value = '';
       };
 
-      // Add Meal Sheet: Photo → Gemini scan → editable form → Log
-      let mealScanImage = null;   // ~1280px JPEG sent to AI
+      // Add Meal Sheet: Photo or Voice/Text → Gemini AI → editable form → Log
+      let mealScanImage = null;   // ~640px JPEG sent to AI
       let mealScanToken = 0;
+      let speechRec = null;
+      let isListening = false;
       const mealPanel = document.getElementById('meal-ai-panel');
       const mealStatus = document.getElementById('meal-ai-status');
       const mealItems = document.getElementById('meal-ai-items');
+      const voiceBtn = document.getElementById('meal-voice-btn');
+      const voiceLbl = document.getElementById('meal-voice-lbl');
+      const voiceInput = document.getElementById('meal-voice-input');
       const setMealStatus = (html, isErr = false) => {
         mealPanel.classList.remove('hidden');
         mealStatus.innerHTML = html;
         mealStatus.style.color = isErr ? 'var(--error)' : '';
       };
+      const setListeningUI = (on) => {
+        isListening = on;
+        voiceLbl.textContent = on ? 'Stop' : 'Speak';
+        voiceBtn.style.background = on ? 'var(--error)' : '';
+        voiceBtn.style.color = on ? '#ffffff' : '';
+      };
+      const stopListening = () => {
+        if (speechRec) { try { speechRec.stop(); } catch (_) {} speechRec = null; }
+        setListeningUI(false);
+      };
       const resetMealAi = () => {
+        stopListening();
         mealScanImage = null; pendingMealPhoto = null;
         mealPanel.classList.add('hidden');
         mealItems.classList.add('hidden'); mealItems.innerHTML = '';
         document.getElementById('meal-ai-hint').value = '';
+        voiceInput.value = '';
         document.getElementById('meal-photo-preview').classList.add('hidden');
       };
+
+      function applyAiMealResult(out) {
+        if (out.error) throw new Error(out.error);
+        const items = Array.isArray(out.items) ? out.items : [];
+        const sum = (k) => items.reduce((a, it) => a + (Number(it[k]) || 0), 0);
+        const tot = out.total || {};
+        const kcal = Math.round(Number(tot.kcal) || sum('kcal'));
+        const protein = r1(Number(tot.protein_g) || sum('protein_g'));
+        const fiber = r1(Number(tot.fiber_g) || sum('fiber_g'));
+        const satFat = r1(Number(tot.sat_fat_g) || sum('sat_fat_g'));
+        if (!kcal) throw new Error('Could not estimate this meal — add more detail and tap Re-scan');
+
+        document.getElementById('meal-name-input').value = out.name || (items[0]?.name ?? 'Meal');
+        document.getElementById('meal-kcal-input').value = kcal;
+        document.getElementById('meal-protein-input').value = protein;
+        document.getElementById('meal-fiber-input').value = fiber;
+        document.getElementById('meal-satfat-input').value = satFat;
+
+        const conf = String(out.confidence || 'medium').toLowerCase();
+        setMealStatus(
+          `<div class="font-bold">✓ AI estimate: ${kcal} kcal · P ${protein}g · Fiber ${fiber}g · Sat ${satFat}g</div>` +
+          `<div class="mt-0.5 text-[var(--muted-foreground)]">Confidence: ${esc(conf)}. Adjust below if needed, then tap <strong>Log Meal</strong>.</div>` +
+          (out.tip ? `<div class="mt-1">💡 ${esc(out.tip)}</div>` : '')
+        );
+        if (items.length) {
+          mealItems.innerHTML = items.map((it) => `
+            <div class="px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0"><div class="font-semibold truncate">${esc(it.name || '')}</div><div class="text-[var(--muted-foreground)] truncate">${esc(it.portion || '')}</div></div>
+              <div class="text-right tabular-nums shrink-0"><div class="font-bold">${Math.round(Number(it.kcal) || 0)} kcal</div><div class="text-[var(--muted-foreground)]">P ${r1(it.protein_g)} · F ${r1(it.fiber_g)} · S ${r1(it.sat_fat_g)}</div></div>
+            </div>`).join('');
+          mealItems.classList.remove('hidden');
+        }
+      }
 
       async function scanMeal() {
         if (!mealScanImage) return;
@@ -1217,41 +1277,81 @@
             imgPart(mealScanImage),
           ]);
           if (token !== mealScanToken) return;
-          if (out.error) throw new Error(out.error);
-          const items = Array.isArray(out.items) ? out.items : [];
-          const sum = (k) => items.reduce((a, it) => a + (Number(it[k]) || 0), 0);
-          const tot = out.total || {};
-          const kcal = Math.round(Number(tot.kcal) || sum('kcal'));
-          const protein = r1(Number(tot.protein_g) || sum('protein_g'));
-          const fiber = r1(Number(tot.fiber_g) || sum('fiber_g'));
-          const satFat = r1(Number(tot.sat_fat_g) || sum('sat_fat_g'));
-          if (!kcal) throw new Error('Could not estimate this meal — add details and tap Re-scan');
-
-          document.getElementById('meal-name-input').value = out.name || (items[0]?.name ?? 'Meal');
-          document.getElementById('meal-kcal-input').value = kcal;
-          document.getElementById('meal-protein-input').value = protein;
-          document.getElementById('meal-fiber-input').value = fiber;
-          document.getElementById('meal-satfat-input').value = satFat;
-
-          const conf = String(out.confidence || 'medium').toLowerCase();
-          setMealStatus(
-            `<div class="font-bold">✓ AI estimate: ${kcal} kcal · P ${protein}g · Fiber ${fiber}g · Sat ${satFat}g</div>` +
-            `<div class="mt-0.5 text-[var(--muted-foreground)]">Confidence: ${esc(conf)}. Adjust below if needed, then tap <strong>Log Meal</strong>.</div>` +
-            (out.tip ? `<div class="mt-1">💡 ${esc(out.tip)}</div>` : '')
-          );
-          if (items.length) {
-            mealItems.innerHTML = items.map((it) => `
-              <div class="px-3 py-2 flex items-center justify-between gap-2">
-                <div class="min-w-0"><div class="font-semibold truncate">${esc(it.name || '')}</div><div class="text-[var(--muted-foreground)] truncate">${esc(it.portion || '')}</div></div>
-                <div class="text-right tabular-nums shrink-0"><div class="font-bold">${Math.round(Number(it.kcal) || 0)} kcal</div><div class="text-[var(--muted-foreground)]">P ${r1(it.protein_g)} · F ${r1(it.fiber_g)} · S ${r1(it.sat_fat_g)}</div></div>
-              </div>`).join('');
-            mealItems.classList.remove('hidden');
-          }
+          applyAiMealResult(out);
         } catch (err) {
           if (token !== mealScanToken) return;
           setMealStatus(friendlyAiError(err), true);
         }
       }
+
+      async function analyzeMealText(spokenText) {
+        const desc = String(spokenText || voiceInput.value || '').trim();
+        if (!desc) return;
+        if (!getKey()) { setMealStatus(friendlyAiError(new Error('NO_KEY')), true); return; }
+        const token = ++mealScanToken;
+        const hint = document.getElementById('meal-ai-hint').value.trim();
+        mealItems.classList.add('hidden');
+        setMealStatus('<span class="inline-block spin">⟳</span> Calculating nutrition from your description…');
+        try {
+          const out = await callGemini([{ text:
+            `You are an expert registered dietitian. The user described what they ate: "${desc}".` +
+            (hint ? ` Extra details: "${hint}".` : '') +
+            ' Break down every food and drink mentioned, use realistic standard US portion sizes when unspecified, include likely cooking oils/butter/sauces, and use single best-estimate numbers (not ranges).' +
+            ' Return ONLY JSON: {"name": "short meal name", "items": [{"name": string, "portion": string, "kcal": number, "protein_g": number, "fiber_g": number, "sat_fat_g": number}], "total": {"kcal": number, "protein_g": number, "fiber_g": number, "sat_fat_g": number}, "confidence": "high" | "medium" | "low", "tip": "one short tip about this meal for someone targeting high protein, high fiber, low saturated fat"}.' +
+            ' If the description does not mention any food or drink, return {"error": "Tell me what you ate (e.g. 2 eggs and avocado toast)"}.' }]);
+          if (token !== mealScanToken) return;
+          applyAiMealResult(out);
+        } catch (err) {
+          if (token !== mealScanToken) return;
+          setMealStatus(friendlyAiError(err), true);
+        }
+      }
+
+      document.getElementById('meal-voice-form').onsubmit = (e) => {
+        e.preventDefault();
+        stopListening();
+        analyzeMealText(voiceInput.value);
+      };
+
+      voiceBtn.onclick = () => {
+        if (isListening) { stopListening(); if (voiceInput.value.trim()) analyzeMealText(voiceInput.value); return; }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          voiceInput.focus();
+          toast('Tap the 🎙️ mic on your iPhone keyboard, then tap Go');
+          return;
+        }
+        try {
+          const rec = new SR();
+          speechRec = rec;
+          rec.lang = 'en-US';
+          rec.interimResults = true;
+          rec.continuous = false;
+          let finalText = '';
+          rec.onstart = () => { setListeningUI(true); toast('Listening… describe your meal'); };
+          rec.onresult = (ev) => {
+            let txt = '';
+            for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+            finalText = txt.trim();
+            voiceInput.value = finalText;
+          };
+          rec.onerror = () => {
+            stopListening();
+            voiceInput.focus();
+            toast('Use the 🎙️ mic on your iPhone keyboard, then tap Go');
+          };
+          rec.onend = () => {
+            const heard = (finalText || voiceInput.value).trim();
+            stopListening();
+            if (heard) analyzeMealText(heard);
+          };
+          rec.start();
+        } catch (_) {
+          stopListening();
+          voiceInput.focus();
+          toast('Tap the 🎙️ mic on your iPhone keyboard, then tap Go');
+        }
+      };
 
       const loadMealPhoto = async (file) => {
         if (!file) return;
@@ -1268,7 +1368,7 @@
       };
       document.getElementById('meal-camera-input').onchange = (e) => { loadMealPhoto(e.target.files?.[0]).finally(() => { e.target.value = ''; }); };
       document.getElementById('meal-library-input').onchange = (e) => { loadMealPhoto(e.target.files?.[0]).finally(() => { e.target.value = ''; }); };
-      document.getElementById('meal-ai-rescan').onclick = scanMeal;
+      document.getElementById('meal-ai-rescan').onclick = () => { if (mealScanImage) scanMeal(); else analyzeMealText(voiceInput.value); };
 
       function fillMealFromFood(f, append = false) {
         const nameEl = document.getElementById('meal-name-input');
